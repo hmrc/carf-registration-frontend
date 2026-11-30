@@ -151,7 +151,7 @@ agentSignInProblem.link = sign in with an organisation or individual Government 
 
 whatIsTheNameOfYourBusiness.ltdLpLlp.title = What is the registered name of your business?
 whatIsTheNameOfYourBusiness.ltdLpLlp.heading = What is the registered name of your business?
-whatIsTheNameOfYourBusiness.ltdLpLlp.hint = This is the registered name on your incorporation certificate. Enter the name in full as it appears on the certificate.
+whatIsTheNameOfYourBusiness.ltdLpLlp.hint = Enter the registered name in full as it appears on your incorporation certificate.
 whatIsTheNameOfYourBusiness.ltdLpLlp.error.required = Enter the registered name of your business
 whatIsTheNameOfYourBusiness.ltdLpLlp.error.invalid = Business name must only include letters a to z, numbers 0 to 9, ampersands (&), apostrophes, backslashes, carets (^), grave accents (`), hyphens and spaces
 whatIsTheNameOfYourBusiness.ltdLpLlp.error.length = Business name must be 105 characters or less

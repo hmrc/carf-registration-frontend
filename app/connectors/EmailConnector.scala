@@ -69,7 +69,7 @@ class EmailConnector @Inject() (
             EmailNotSent
         }
       }
-      .recoverWith { case t: Throwable =>
+      .recoverWith { case _: Throwable =>
         logger.error("[EmailConnector][sendEmail] Unable to connect to Email Service")
         Future.successful(EmailNotSent)
       }

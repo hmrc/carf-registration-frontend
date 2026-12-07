@@ -52,7 +52,7 @@ class IndWithoutIdDateOfBirthControllerSpec extends SpecBase {
     "must return OK and the correct view for a GET" in {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
       running(application) {
-        val form    = formProvider()(messages(application))
+        val form    = formProvider()
         val request = FakeRequest(GET, indWithoutIdDateOfBirthRoute)
         val result  = route(application, request).value
         val view    = application.injector.instanceOf[IndWithoutIdDateOfBirthView]
@@ -66,7 +66,7 @@ class IndWithoutIdDateOfBirthControllerSpec extends SpecBase {
       val userAnswers = UserAnswers(userAnswersId).set(IndWithoutIdDateOfBirthPage, validAnswer).success.value
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       running(application) {
-        val form    = formProvider()(messages(application))
+        val form    = formProvider()
         val request = FakeRequest(GET, indWithoutIdDateOfBirthRoute)
         val view    = application.injector.instanceOf[IndWithoutIdDateOfBirthView]
         val result  = route(application, request).value
@@ -97,7 +97,7 @@ class IndWithoutIdDateOfBirthControllerSpec extends SpecBase {
     "must return a Bad Request and errors when invalid data is submitted" in {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
       running(application) {
-        val form      = formProvider()(messages(application))
+        val form      = formProvider()
         val request   = FakeRequest(POST, indWithoutIdDateOfBirthRoute).withFormUrlEncodedBody(("value", "invalid value"))
         val boundForm = form.bind(Map("value" -> "invalid value"))
         val view      = application.injector.instanceOf[IndWithoutIdDateOfBirthView]

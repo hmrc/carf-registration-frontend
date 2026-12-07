@@ -18,8 +18,8 @@ package testOnly.controllers
 
 import connectors.SubscriptionConnector
 import controllers.actions.CarfIdRetrievalAction
-import models.{IdentifierRequestWithSubscriptionId, IdentifierType, SubscriptionId}
 import models.requests.{SubscriptionContactDetails, SubscriptionIndividualContact, SubscriptionOrganisationContact, SubscriptionRequest}
+import models.{IdentifierRequestWithSubscriptionId, SubscriptionId}
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import types.ResultT

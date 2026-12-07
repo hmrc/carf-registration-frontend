@@ -116,7 +116,7 @@ class ChangeOrganisationContactDetailsController @Inject() (
               _ <-
                 auditService
                   .auditChangeContactDetails(request.userAnswers, isIndividual = false)
-                  .recover { case e => () }
+                  .recover { case _ => () }
                   .value
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())
           case Left(DataError) =>

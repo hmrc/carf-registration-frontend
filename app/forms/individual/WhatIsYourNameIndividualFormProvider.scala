@@ -16,7 +16,6 @@
 
 package forms.individual
 
-import config.Constants
 import config.Constants.individualNameRegex
 import forms.mappings.Mappings
 import models.Name

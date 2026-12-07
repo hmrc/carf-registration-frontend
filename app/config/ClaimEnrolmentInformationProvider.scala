@@ -20,7 +20,6 @@ import models.SubscriptionId
 import play.api.{ConfigLoader, Configuration}
 
 import javax.inject.{Inject, Singleton}
-import scala.jdk.CollectionConverters.*
 
 @Singleton
 class ClaimEnrolmentInformationProvider @Inject() (configuration: Configuration) {

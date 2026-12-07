@@ -20,7 +20,7 @@ import controllers.actions.*
 import forms.IsThisYourBusinessFormProvider
 import models.JourneyType.IndWithUtr
 import models.error.ApiError.NotFoundError
-import models.error.{ApiError, CarfError}
+import models.error.CarfError
 import models.requests.DataRequest
 import models.responses.AddressRegistrationResponse
 import models.{BusinessDetails, IndividualDetails, IsThisYourBusinessPageDetails, Mode, SafeId, UniqueTaxpayerReference}
@@ -34,7 +34,6 @@ import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
 import services.RegistrationService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-
 import utils.{CountryListFactory, UserAnswersHelper}
 import views.html.IsThisYourBusinessView
 

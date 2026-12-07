@@ -17,7 +17,6 @@
 package connectors
 import config.FrontendAppConfig
 import models.error.ApiError.InternalServerError
-import models.error.CarfError
 import org.apache.pekko.actor.{ActorSystem, Scheduler}
 import org.apache.pekko.pattern.retry
 import play.api.Logging

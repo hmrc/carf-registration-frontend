@@ -17,7 +17,6 @@
 package controllers.actions
 
 import controllers.routes
-import models.responses.DisplaySubscriptionResponse
 import models.{DataRequestWithSubscriptionId, IdentifierRequestWithSubscriptionId}
 import play.api.Logging
 import play.api.mvc.Results.Redirect

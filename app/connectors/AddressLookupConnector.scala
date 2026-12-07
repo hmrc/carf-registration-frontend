@@ -22,10 +22,10 @@ import config.FrontendAppConfig
 import models.error.ApiError
 import models.requests.SearchByPostcodeRequest
 import models.responses.AddressResponse
+import play.api.Logging
 import play.api.http.Status.OK
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
-import play.api.{Logger, Logging}
 import types.ResultT
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2

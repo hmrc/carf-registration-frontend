@@ -48,15 +48,11 @@ class SubscriptionService @Inject() (
             error
           }
       case None          =>
-        logger.warn(
-          "[SubscriptionService][subscribe] There has been an error building the subscription request from userAnswers"
-        )
+        logger.warn("[SubscriptionService][subscribe] Error building the subscription request from userAnswers")
         EitherT {
           Future.successful(
             Left(
-              MandatoryInformationMissingError(
-                "[SubscriptionService][subscribe] There has been an error building the subscription request from userAnswers"
-              )
+              MandatoryInformationMissingError("Error building the subscription request from userAnswers")
             )
           )
         }

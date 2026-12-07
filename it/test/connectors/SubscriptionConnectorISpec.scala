@@ -32,13 +32,8 @@ import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
-class SubscriptionConnectorISpec
-    extends ApplicationWithWiremock
-    with Matchers
-    with ScalaFutures
-    with IntegrationPatience {
+class SubscriptionConnectorISpec extends ApplicationWithWiremock {
 
-  implicit val hc: HeaderCarrier    = HeaderCarrier()
   implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
 
   val connector: SubscriptionConnector = app.injector.instanceOf[SubscriptionConnector]
@@ -107,42 +102,8 @@ class SubscriptionConnectorISpec
     )
   )
 
-  val validSubscriptionResponseJson: String = """{"success":{"carfReference":"CARF123456"}}"""
-
-  val testDisplaySubscriptionResponseJson: String =
-    """
-      |{
-      |  "success": {
-      |    "processingDate": "2024-01-25T09:26:17Z",
-      |    "carfSubscriptionDetails": {
-      |      "carfReference": "CARF0000000001",
-      |      "tradingName": "CARF LTD",
-      |      "gbUser": true,
-      |      "primaryContact": {
-      |        "individual": {
-      |          "firstName": "Joe",
-      |          "lastName": "Smith"
-      |        },
-      |        "email": "GroupRep@FATCACRS.com",
-      |        "phone": "01232473743",
-      |        "mobile": "07232473743"
-      |      },
-      |      "secondaryContact": {
-      |        "individual": {
-      |          "firstName": "Joe",
-      |          "middleName": "Martyn",
-      |          "lastName": "Smith"
-      |        },
-      |        "email": "GroupRep@FATCACRS.com",
-      |        "phone": "01232473744",
-      |        "mobile": "07232473744"
-      |      }
-      |    }
-      |  }
-      |}""".stripMargin
-
-  "createSubscription" should {
-    "successfully create a subscription and return a subscription ID" in {
+  "createSubscription" - {
+    "must successfully create a subscription and return a subscription ID" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -153,10 +114,10 @@ class SubscriptionConnectorISpec
       )
 
       val result = connector.createSubscription(validSubscriptionRequest).value.futureValue
-      result shouldBe Right(SubscriptionId("CARF123456"))
+      result shouldBe Right(SubscriptionId(testCarfId))
     }
 
-    "return JsonValidationError when response JSON is invalid" in {
+    "must return JsonValidationError when response JSON is invalid" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -170,7 +131,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(JsonValidationError)
     }
 
-    "return JsonValidationError when response JSON structure is incorrect" in {
+    "must return JsonValidationError when response JSON structure is incorrect" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -184,7 +145,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(JsonValidationError)
     }
 
-    "return AlreadyRegisteredError when backend returns already_registered status" in {
+    "must return AlreadyRegisteredError when backend returns already_registered status" in {
       val errorResponse = Json.obj(
         "status"  -> "already_registered",
         "message" -> "Subscription already exists"
@@ -203,7 +164,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(AlreadyRegisteredError)
     }
 
-    "return AlreadyRegisteredError when backend returns already_registered in error response body" in {
+    "must return AlreadyRegisteredError when backend returns already_registered in error response body" in {
       val errorResponse = Json.obj(
         "status" -> "already_registered"
       )
@@ -221,7 +182,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(AlreadyRegisteredError)
     }
 
-    "return UnableToProcessSubscriptionError when backend returns 400 status" in {
+    "must return UnableToProcessSubscriptionError when backend returns 400 status" in {
       val errorResponse = Json.obj(
         "status"  -> "Bad request",
         "message" -> "Invalid request"
@@ -240,7 +201,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when backend returns 500" in {
+    "must return UnableToProcessSubscriptionError when backend returns 500" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -254,7 +215,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when backend returns 503" in {
+    "must return UnableToProcessSubscriptionError when backend returns 503" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -268,7 +229,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when response body is not valid JSON" in {
+    "must return UnableToProcessSubscriptionError when response body is not valid JSON" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -282,7 +243,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when response body is empty JSON" in {
+    "must return UnableToProcessSubscriptionError when response body is empty JSON" in {
       stubFor(
         post(urlPathMatching("/carf-account/subscription/subscribe"))
           .willReturn(
@@ -296,7 +257,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "handle subscription request with no secondary contact" in {
+    "must handle subscription request with no secondary contact" in {
       val validRequestWithoutSecondaryContact = validSubscriptionRequest.copy(secondaryContact = None)
 
       stubFor(
@@ -309,13 +270,13 @@ class SubscriptionConnectorISpec
       )
 
       val result = connector.createSubscription(validRequestWithoutSecondaryContact).value.futureValue
-      result shouldBe Right(SubscriptionId("CARF123456"))
+      result shouldBe Right(SubscriptionId(testCarfId))
     }
 
   }
-  
-  "updateSubscription" should {
-    "successfully update a subscription and return a subscription ID" in {
+
+  "updateSubscription" - {
+    "must successfully update a subscription and return a subscription ID" in {
       stubFor(
         put(urlPathMatching(s"/carf-account/subscription/amend/$testSubscriptionId"))
           .willReturn(
@@ -326,10 +287,10 @@ class SubscriptionConnectorISpec
       )
 
       val result = connector.updateSubscription(validSubscriptionRequest, testSubscriptionId).value.futureValue
-      result shouldBe Right(SubscriptionId("CARF123456"))
+      result shouldBe Right(SubscriptionId(testCarfId))
     }
 
-    "return JsonValidationError when response JSON is invalid" in {
+    "must return JsonValidationError when response JSON is invalid" in {
       stubFor(
         put(urlPathMatching(s"/carf-account/subscription/amend/$testSubscriptionId"))
           .willReturn(
@@ -343,7 +304,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(JsonValidationError)
     }
 
-    "return JsonValidationError when response JSON structure is incorrect" in {
+    "must return JsonValidationError when response JSON structure is incorrect" in {
       stubFor(
         put(urlPathMatching(s"/carf-account/subscription/amend/$testSubscriptionId"))
           .willReturn(
@@ -357,7 +318,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(JsonValidationError)
     }
 
-    "return UnableToProcessSubscriptionError when backend returns 400 status" in {
+    "must return UnableToProcessSubscriptionError when backend returns 400 status" in {
       val testApiErrorDetailResponseJson: String = generateErrorResponseJson("400")
 
       stubFor(
@@ -373,7 +334,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when backend returns 500" in {
+    "must return UnableToProcessSubscriptionError when backend returns 500" in {
 
       val testApiErrorDetailResponseJson: String = generateErrorResponseJson("500")
 
@@ -390,7 +351,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when response body is not valid JSON" in {
+    "must return UnableToProcessSubscriptionError when response body is not valid JSON" in {
       stubFor(
         put(urlPathMatching(s"/carf-account/subscription/amend/$testSubscriptionId"))
           .willReturn(
@@ -404,7 +365,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "return UnableToProcessSubscriptionError when response body is empty JSON" in {
+    "must return UnableToProcessSubscriptionError when response body is empty JSON" in {
       stubFor(
         put(urlPathMatching(s"/carf-account/subscription/amend/$testSubscriptionId"))
           .willReturn(
@@ -418,7 +379,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(UnableToProcessSubscriptionError)
     }
 
-    "handle subscription request with no secondary contact" in {
+    "must handle subscription request with no secondary contact" in {
       val validRequestWithoutSecondaryContact = validSubscriptionRequest.copy(secondaryContact = None)
 
       stubFor(
@@ -430,16 +391,17 @@ class SubscriptionConnectorISpec
           )
       )
 
-      val result = connector.updateSubscription(validRequestWithoutSecondaryContact, testSubscriptionId).value.futureValue
-      result shouldBe Right(SubscriptionId("CARF123456"))
+      val result =
+        connector.updateSubscription(validRequestWithoutSecondaryContact, testSubscriptionId).value.futureValue
+      result shouldBe Right(SubscriptionId(testCarfId))
     }
   }
 
-  "displaySubscription" should {
+  "displaySubscription" - {
 
     val baseUrlPattern = s"/carf-account/subscription/display/.*"
 
-    "successfully retrieve a DisplaySubscriptionResponse" in {
+    "must successfully retrieve a DisplaySubscriptionResponse" in {
       stubFor(
         get(urlPathMatching(baseUrlPattern))
           .willReturn(
@@ -453,7 +415,7 @@ class SubscriptionConnectorISpec
       result shouldBe Right(testSubscriptionDisplayResponse)
     }
 
-    "return JsonValidationError when response JSON is invalid" in {
+    "must return JsonValidationError when response JSON is invalid" in {
       stubFor(
         get(urlPathMatching(baseUrlPattern))
           .willReturn(
@@ -467,7 +429,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(JsonValidationError)
     }
 
-    "return JsonValidationError when response JSON structure is incorrect" in {
+    "mustreturn JsonValidationError when response JSON structure is incorrect" in {
       stubFor(
         get(urlPathMatching(baseUrlPattern))
           .willReturn(
@@ -481,7 +443,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(JsonValidationError)
     }
 
-    "return NotFoundError when backend returns 404" in {
+    "must return NotFoundError when backend returns 404" in {
       val errorResponse = Json.obj(
         "status"  -> "Not Found",
         "message" -> "Not Found"
@@ -500,7 +462,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(NotFoundError)
     }
 
-    "return InternalServerError when backend returns 400" in {
+    "must return InternalServerError when backend returns 400" in {
       val errorResponse = Json.obj(
         "status"  -> "Bad request",
         "message" -> "Invalid request"
@@ -519,7 +481,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(InternalServerError)
     }
 
-    "return InternalServerError when backend returns 422" in {
+    "must return InternalServerError when backend returns 422" in {
       val errorResponse = Json.obj(
         "status"  -> "Unprocessable Entity",
         "message" -> "Invalid ID"
@@ -538,7 +500,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(InternalServerError)
     }
 
-    "return InternalServerError when backend returns 500" in {
+    "must return InternalServerError when backend returns 500" in {
       stubFor(
         get(urlPathMatching(baseUrlPattern))
           .willReturn(
@@ -552,7 +514,7 @@ class SubscriptionConnectorISpec
       result shouldBe Left(InternalServerError)
     }
 
-    "return InternalServerError when backend returns 503" in {
+    "must return InternalServerError when backend returns 503" in {
       stubFor(
         get(urlPathMatching(baseUrlPattern))
           .willReturn(

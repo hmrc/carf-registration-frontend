@@ -224,7 +224,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
       }
     }
 
-    "when an IndWithId user is missing the hasValidMatch flag from user answers" - {
+    "when a With ID user is missing the hasValidMatch flag from user answers" - {
       "should redirect the user to the Information Missing Page" in {
         isAuthorisedAndEnrolled
         stubSubscriptionCall

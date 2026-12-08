@@ -51,9 +51,7 @@ class SubscriptionService @Inject() (
         logger.warn("[SubscriptionService][subscribe] Error building the subscription request from userAnswers")
         EitherT {
           Future.successful(
-            Left(
-              MandatoryInformationMissingError("Error building the subscription request from userAnswers")
-            )
+            Left(MandatoryInformationMissingError("Error building the subscription request from userAnswers"))
           )
         }
     }

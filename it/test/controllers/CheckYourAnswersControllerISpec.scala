@@ -19,17 +19,15 @@ package controllers
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import itutil.ControllerITTestHelper
-import models.JourneyType.{IndWithNino, IndWithoutId, OrgWithUtr, OrgWithoutId}
+import models.JourneyType.{IndWithNino, IndWithUtr, IndWithoutId, OrgWithUtr, OrgWithoutId}
 import models.RegistrationType.LimitedCompany
-import models.countries.Country
-import models.responses.AddressRegistrationResponse
 import models.{BusinessDetails, IndWithoutIdAddressNonUk, IsThisYourBusinessPageDetails, Name, SafeId, UserAnswers}
 import org.jsoup.Jsoup
 import org.scalatest.matchers.must.Matchers.mustBe
 import pages.individual.{IndividualEmailPage, IndividualHavePhonePage, WhatIsYourNameIndividualPage}
 import pages.individualWithoutId.{IndWithoutIdAddressNonUkPage, IndWithoutIdDateOfBirthPage, IndWithoutNinoNamePage, WhereDoYouLivePage}
 import pages.orgWithoutId.{OrgWithoutIdBusinessNamePage, OrganisationBusinessAddressPage}
-import pages.organisation.{FirstContactEmailPage, FirstContactNamePage, FirstContactPhonePage, OrganisationHaveSecondContactPage}
+import pages.organisation.*
 import pages.{IsThisYourBusinessPage, RegistrationTypePage}
 import play.api.http.HeaderNames
 import play.api.http.Status.{NO_CONTENT, OK, SEE_OTHER}
@@ -48,7 +46,8 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
       .withPage(
         IsThisYourBusinessPage,
         IsThisYourBusinessPageDetails(
-          businessDetails = BusinessDetails(name = "TEST NAME", address = testAddressRegistrationResponse, safeId = testSafeId),
+          businessDetails =
+            BusinessDetails(name = "TEST NAME", address = testAddressRegistrationResponse, safeId = testSafeId),
           pageAnswer = Some(true)
         )
       )
@@ -57,10 +56,26 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
       .withPage(FirstContactPhonePage, false)
       .withPage(OrganisationHaveSecondContactPage, false)
 
-  val testUserAnswersForIndWithId: UserAnswers =
+  val testUserAnswersForIndWithNino: UserAnswers =
     emptyUserAnswers
       .copy(journeyType = Some(IndWithNino), hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
       .withPage(WhatIsYourNameIndividualPage, Name(firstName = "Moises", lastName = "Acheampong"))
+      .withPage(IndividualEmailPage, "test email")
+      .withPage(IndividualHavePhonePage, false)
+
+  val testUserAnswersForIndWithUtr: UserAnswers =
+    emptyUserAnswers
+      .copy(journeyType = Some(IndWithUtr), hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
+      .withPage(
+        IsThisYourBusinessPage,
+        IsThisYourBusinessPageDetails(
+          businessDetails =
+            BusinessDetails(name = "TEST NAME", address = testAddressRegistrationResponse, safeId = testSafeId),
+          pageAnswer = Some(true)
+        )
+      )
+      .withPage(WhatIsYourNamePage, Name(firstName = "Moises", lastName = "Acheampong"))
+      .withPage(WhatIsTheNameOfYourBusinessPage, "test business name")
       .withPage(IndividualEmailPage, "test email")
       .withPage(IndividualHavePhonePage, false)
 
@@ -209,6 +224,29 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
       }
     }
 
+    "when an IndWithId user is missing the hasValidMatch flag from user answers" - {
+      "should redirect the user to the Information Missing Page" in {
+        isAuthorisedAndEnrolled
+        stubSubscriptionCall
+        stubEnrolmentCall(enrolmentRequestNoPostcodeValidAsJson)
+        setAnswers(testUserAnswersForIndWithNino.copy(hasValidMatch = false))
+
+        WsTestClient.withClient { client =>
+          val result = createClientRequestPost(client, baseUrl + route, JsNull)
+
+          whenReady(result) { res =>
+            res.status                       mustBe SEE_OTHER
+            res.header(HeaderNames.LOCATION) mustBe Some(routes.InformationMissingController.onPageLoad().url)
+          }
+
+          verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
+          verify(0, postRequestedFor(urlEqualTo("/carf-account/subscription/subscribe")))
+          verify(0, putRequestedFor(urlEqualTo("/tax-enrolments/service/HMRC-CARF-ORG/enrolment")))
+        }
+      }
+
+    }
+
     "when userAnswers contains all relevant data" - {
       "should subscribe and enrol the user when they are a ct auto match user" in {
         isAuthorisedAndEnrolled
@@ -230,11 +268,31 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         }
       }
 
-      "should subscribe and enrol the user when they are an individual with id match user" in {
+      "should subscribe and enrol the user when they are an individual with nino user" in {
         isAuthorisedAndEnrolled
         stubSubscriptionCall
         stubEnrolmentCall(enrolmentRequestNoPostcodeValidAsJson)
-        setAnswers(testUserAnswersForIndWithId)
+        setAnswers(testUserAnswersForIndWithNino)
+
+        WsTestClient.withClient { client =>
+          val result = createClientRequestPost(client, baseUrl + route, JsNull)
+
+          whenReady(result) { res =>
+            res.status                       mustBe SEE_OTHER
+            res.header(HeaderNames.LOCATION) mustBe Some(routes.RegistrationConfirmationController.onPageLoad().url)
+          }
+
+          verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
+          verify(1, postRequestedFor(urlEqualTo("/carf-account/subscription/subscribe")))
+          verify(1, putRequestedFor(urlEqualTo("/tax-enrolments/service/HMRC-CARF-ORG/enrolment")))
+        }
+      }
+
+      "should subscribe and enrol the user when they are an individual with utr user" in {
+        isAuthorisedAndEnrolled
+        stubSubscriptionCall
+        stubEnrolmentCall(enrolmentRequestValidAsJson)
+        setAnswers(testUserAnswersForIndWithUtr)
 
         WsTestClient.withClient { client =>
           val result = createClientRequestPost(client, baseUrl + route, JsNull)

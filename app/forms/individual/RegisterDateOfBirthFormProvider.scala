@@ -26,7 +26,7 @@ import javax.inject.Inject
 
 class RegisterDateOfBirthFormProvider @Inject() extends Mappings {
 
-  def apply()(implicit messages: Messages): Form[LocalDate] =
+  def apply(): Form[LocalDate] =
     Form(
       "value" -> localDate(
         invalidKey = "registerDateOfBirth.error.invalid",

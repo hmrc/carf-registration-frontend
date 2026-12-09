@@ -32,29 +32,15 @@ import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
-class EmailConnectorISpec extends AnyWordSpec with Matchers with ApplicationWithWiremock {
+class EmailConnectorISpec extends ApplicationWithWiremock {
 
-  implicit val hc: HeaderCarrier    = HeaderCarrier()
   implicit val request: Request[_]  = FakeRequest()
   implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.Implicits.global
 
-  override lazy val app: Application = new GuiceApplicationBuilder()
-    .configure(
-      extraConfig ++ Map(
-        "microservice.services.email.protocol" -> "http",
-        "microservice.services.email.host"     -> wireMock.stubHost,
-        "microservice.services.email.port"     -> wireMock.port(),
-        "microservice.services.email.url"      -> s"${wireMock.url}/hmrc/email",
-        "microservice.services.email.force"    -> true
-      )
-    )
-    .build()
-
   lazy val connector: EmailConnector = app.injector.instanceOf[EmailConnector]
 
-  "EmailConnector" when {
-
-    "calling .sendEmail()" must {
+  "EmailConnector" - {
+    "calling .sendEmail()" - {
 
       val testRecipient  = "testRecipient@example.com"
       val testTemplateId = "test-template"
@@ -76,25 +62,25 @@ class EmailConnectorISpec extends AnyWordSpec with Matchers with ApplicationWith
             .willReturn(aResponse().withStatus(status))
         )
 
-      "return EmailSent when backend returns 202 ACCEPTED" in {
+      "must return EmailSent when backend returns 202 ACCEPTED" in {
         stubEmailRequest(ACCEPTED)
         val result = await(connector.sendEmail(testRecipient, testTemplateId, templateParams))
         result shouldBe EmailSent
       }
 
-      "return EmailNotSent when backend returns 404 NOT_FOUND" in {
+      "must return EmailNotSent when backend returns 404 NOT_FOUND" in {
         stubEmailRequest(NOT_FOUND)
         val result = await(connector.sendEmail(testRecipient, testTemplateId, templateParams))
         result shouldBe EmailNotSent
       }
 
-      "return EmailNotSent when backend returns 500 INTERNAL_SERVER_ERROR" in {
+      "must return EmailNotSent when backend returns 500 INTERNAL_SERVER_ERROR" in {
         stubEmailRequest(INTERNAL_SERVER_ERROR)
         val result = await(connector.sendEmail(testRecipient, testTemplateId, templateParams))
         result shouldBe EmailNotSent
       }
 
-      "return EmailNotSent when the backend cannot be reached" in {
+      "must return EmailNotSent when the backend cannot be reached" in {
         val badApp = new GuiceApplicationBuilder()
           .configure(
             extraConfig ++ Map(

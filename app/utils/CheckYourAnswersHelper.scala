@@ -19,7 +19,7 @@ package utils
 import com.google.inject.Inject
 import models.JourneyType.*
 import models.error.DataError
-import models.{JourneyType, RegistrationType, UserAnswers}
+import models.{RegistrationType, UserAnswers}
 import pages.individual.{HaveNiNumberPage, IndividualHavePhonePage}
 import pages.individualWithoutId.{IndWithoutIdAddressNonUkPage, IndWithoutIdUkAddressInUserAnswers, WhereDoYouLivePage}
 import pages.orgWithoutId.{HaveTradingNamePage, OrganisationBusinessAddressPage}

@@ -19,131 +19,33 @@ package connectors
 import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, post, stubFor, urlPathMatching}
 import itutil.ApplicationWithWiremock
 import models.error.ApiError
-import models.requests.*
-import models.responses.{AddressRegistrationResponse, RegisterIndividualWithIdResponse, RegisterOrganisationWithIdResponse, RegisterWithoutIdResponse}
-import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
-import org.scalatest.matchers.should.Matchers
+import models.responses.{RegisterIndividualWithIdResponse, RegisterOrganisationWithIdResponse, RegisterWithoutIdResponse}
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, OK}
 import play.api.libs.json.Json
-import uk.gov.hmrc.http.HeaderCarrier
 
-class RegistrationConnectorISpec
-    extends ApplicationWithWiremock
-    with Matchers
-    with ScalaFutures
-    with IntegrationPatience {
-
-  implicit val hc: HeaderCarrier = HeaderCarrier()
+class RegistrationConnectorISpec extends ApplicationWithWiremock {
 
   val connector: RegistrationConnector = app.injector.instanceOf[RegistrationConnector]
 
-  val addressResponse: AddressRegistrationResponse = AddressRegistrationResponse(
-    addressLine1 = "2 High Street",
-    addressLine2 = Some("Birmingham"),
-    addressLine3 = Some("Townington"),
-    addressLine4 = Some("Kingdom of UK"),
-    postalCode = Some("B23 2AZ"),
-    countryCode = "GB",
-    countryName = None
-  )
-
-  val validIndWithNinoRequestBody: RegisterIndividualWithNinoRequest = RegisterIndividualWithNinoRequest(
-    requiresNameMatch = true,
-    IDNumber = "testIDNumber",
-    IDType = "testIDType",
-    dateOfBirth = "testDob",
-    firstName = "testFirstName",
-    lastName = "testLastName"
-  )
-
-  val validIndWithUtrRequestBody: RegisterIndividualWithUtrRequest = RegisterIndividualWithUtrRequest(
-    requiresNameMatch = true,
-    IDNumber = "testIDNumber",
-    IDType = "testIDType",
-    firstName = "testFirstName",
-    lastName = "testLastName"
-  )
-
-  val validIndividualResponse: RegisterIndividualWithIdResponse = RegisterIndividualWithIdResponse(
-    safeId = "testSafeId",
-    firstName = "testFirstName",
-    lastName = "testLastName",
-    middleName = Some("TestMiddleName"),
-    address = addressResponse
-  )
-
-  val validOrganisationNonAutoMatchRequestBody: RegOrgWithIdNonAutoMatchRequest = RegOrgWithIdNonAutoMatchRequest(
-    requiresNameMatch = true,
-    IDNumber = "testIDNumber",
-    IDType = "testIDType",
-    organisationName = "Monsters Inc",
-    organisationType = "0001"
-  )
-
-  val validOrganisationCTAutoMatchRequestBody: RegOrgWithIdCTAutoMatchRequest = RegOrgWithIdCTAutoMatchRequest(
-    requiresNameMatch = false,
-    IDNumber = "testIDNumber",
-    IDType = "0002"
-  )
-
-  val validOrganisationResponse: RegisterOrganisationWithIdResponse = RegisterOrganisationWithIdResponse(
-    safeId = "testSafeId",
-    code = Some("0001"),
-    organisationName = "Monsters Inc",
-    address = addressResponse
-  )
-
-  private val testAddressRequest = AddressDetails(
-    addressLine1 = "123 Test Street",
-    addressLine2 = Some("Flat 1"),
-    addressLine3 = None,
-    townOrCity = "London",
-    postalCode = Some("SW1A 1AA"),
-    countryCode = "GB"
-  )
-
-  private val validIndWithoutIdRequest: RegisterIndividualWithoutIdRequest =
-    RegisterIndividualWithoutIdRequest(
-      firstName = "John",
-      lastName = "Doe",
-      dateOfBirth = "1990-01-01",
-      address = testAddressRequest,
-      contactDetails = ContactDetails(
-        emailAddress = "john.doe@example.com",
-        phoneNumber = Some("07123456789")
-      )
-    )
-
-  private val validOrgWithoutIdRequest: RegisterOrganisationWithoutIdRequest =
-    RegisterOrganisationWithoutIdRequest(
-      organisationName = "Apples and pears ltd",
-      address = testAddressRequest,
-      contactDetails = ContactDetails(
-        emailAddress = "john.doe@example.com",
-        phoneNumber = Some("07123456789")
-      )
-    )
-
-  private val validWithoutIdResponse: RegisterWithoutIdResponse =
-    RegisterWithoutIdResponse(
-      safeId = "SAFE123456"
-    )
-
-  "individualWithNino" should {
-    "successfully retrieve a name and address" in {
+  "individualWithNino" - {
+    "must successfully retrieve a name and address" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/nino"))
           .willReturn(
             aResponse()
               .withStatus(OK)
-              .withBody(Json.toJson(validIndividualResponse).toString) //TODO use string json instead as using a model doesn't test the json serialiser
+              .withBody(
+                Json.toJson(validIndividualResponse).toString
+              ) // TODO use string json instead as using a model doesn't test the json serialiser
           )
       )
       val result = connector.individualWithNino(validIndWithNinoRequestBody).value.futureValue
-      result shouldBe Right(validIndividualResponse) //TODO use string json instead as using a model doesn't test the json deserialiser
+      result shouldBe Right(
+        validIndividualResponse
+      ) // TODO use string json instead as using a model doesn't test the json deserialiser
     }
 
-    "return a Json validation error if unexpected response is returned from backend" in {
+    "must return a Json validation error if unexpected response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/nino"))
           .willReturn(
@@ -156,7 +58,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return a not found error if 404 status response is returned from backend" in {
+    "must return a not found error if 404 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/nino"))
           .willReturn(
@@ -169,7 +71,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.NotFoundError)
     }
 
-    "return an internal server error if 500 status response is returned from backend" in {
+    "must return an internal server error if 500 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/nino"))
           .willReturn(
@@ -183,8 +85,8 @@ class RegistrationConnectorISpec
     }
   }
 
-  "individualWithUtr" should {
-    "successfully retrieve a Sole Trader's first and last name and address" in {
+  "individualWithUtr" - {
+    "must successfully retrieve a Sole Trader's first and last name and address" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/utr"))
           .willReturn(
@@ -197,7 +99,7 @@ class RegistrationConnectorISpec
       result shouldBe Right(validIndividualResponse)
     }
 
-    "return a Json validation error if unexpected response is returned from backend" in {
+    "must return a Json validation error if unexpected response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/utr"))
           .willReturn(
@@ -210,7 +112,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return a not found error if 404 status response is returned from backend" in {
+    "must return a not found error if 404 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/utr"))
           .willReturn(
@@ -223,7 +125,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.NotFoundError)
     }
 
-    "return an internal server error if 500 status response is returned from backend" in {
+    "must return an internal server error if 500 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual/utr"))
           .willReturn(
@@ -237,8 +139,8 @@ class RegistrationConnectorISpec
     }
   }
 
-  "organisationWithUtrNonAutoMatch" should {
-    "successfully retrieve a name and address" in {
+  "organisationWithUtrNonAutoMatch" - {
+    "must successfully retrieve a name and address" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/user-entered"))
           .willReturn(
@@ -253,7 +155,7 @@ class RegistrationConnectorISpec
       result shouldBe Right(validOrganisationResponse)
     }
 
-    "return a Json validation error if unexpected response is returned from backend" in {
+    "must return a Json validation error if unexpected response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/user-entered"))
           .willReturn(
@@ -268,7 +170,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return a not found error if 404 status response is returned from backend" in {
+    "must return a not found error if 404 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/user-entered"))
           .willReturn(
@@ -283,7 +185,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.NotFoundError)
     }
 
-    "return an internal server error if 500 status response is returned from backend" in {
+    "must return an internal server error if 500 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/user-entered"))
           .willReturn(
@@ -299,8 +201,8 @@ class RegistrationConnectorISpec
     }
   }
 
-  "organisationWithUtrCTAutoMatch" should {
-    "successfully retrieve a name and address" in {
+  "organisationWithUtrCtAutoMatch" - {
+    "must successfully retrieve a name and address" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/ct-auto-match"))
           .willReturn(
@@ -315,7 +217,7 @@ class RegistrationConnectorISpec
       result shouldBe Right(validOrganisationResponse)
     }
 
-    "return a Json validation error if unexpected response is returned from backend" in {
+    "must return a Json validation error if unexpected response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/ct-auto-match"))
           .willReturn(
@@ -330,7 +232,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return a not found error if 404 status response is returned from backend" in {
+    "must return a not found error if 404 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/ct-auto-match"))
           .willReturn(
@@ -345,7 +247,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.NotFoundError)
     }
 
-    "return an internal server error if 500 status response is returned from backend" in {
+    "must return an internal server error if 500 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation/utr/ct-auto-match"))
           .willReturn(
@@ -361,8 +263,8 @@ class RegistrationConnectorISpec
     }
   }
 
-  "individualWithoutId" should {
-    "successfully retrieve the minimal response (safeId)" in {
+  "individualWithoutId" - {
+    "must successfully retrieve the minimal response (safeId)" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual-without-id"))
           .willReturn(
@@ -376,7 +278,7 @@ class RegistrationConnectorISpec
       result shouldBe Right(validWithoutIdResponse)
     }
 
-    "return a Json validation error if unexpected response is returned from backend" in {
+    "must return a Json validation error if unexpected response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual-without-id"))
           .willReturn(
@@ -390,7 +292,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return an internal server error if 500 status response is returned from backend" in {
+    "must return an internal server error if 500 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/individual-without-id"))
           .willReturn(
@@ -405,8 +307,8 @@ class RegistrationConnectorISpec
     }
   }
 
-  "organisationWithoutId" should {
-    "successfully retrieve the minimal response (safeId)" in {
+  "organisationWithoutId" - {
+    "must successfully retrieve the minimal response (safeId)" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation-without-id"))
           .willReturn(
@@ -420,7 +322,7 @@ class RegistrationConnectorISpec
       result shouldBe Right(validWithoutIdResponse)
     }
 
-    "return a Json validation error if unexpected response is returned from backend" in {
+    "must return a Json validation error if unexpected response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation-without-id"))
           .willReturn(
@@ -434,7 +336,7 @@ class RegistrationConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return an internal server error if 500 status response is returned from backend" in {
+    "must return an internal server error if 500 status response is returned from backend" in {
       stubFor(
         post(urlPathMatching("/carf-account/organisation-without-id"))
           .willReturn(

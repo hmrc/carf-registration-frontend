@@ -17,15 +17,17 @@
 package services
 
 import base.SpecBase
+import config.Constants.contactDetailsUpdatedEmailTemplateId
 import connectors.{EmailConnector, EmailNotSent, EmailSent}
+import models.JourneyType.*
 import org.mockito.Mockito.{never, reset, times, verify, when}
-import org.mockito.ArgumentMatchers.{any, eq => meq}
-import org.scalatestplus.mockito.MockitoSugar
+import org.mockito.ArgumentMatchers.{any, eq as meq}
+import pages.changeContactDetails.*
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
 
-class EmailServiceSpec extends SpecBase with MockitoSugar {
+class EmailServiceSpec extends SpecBase {
 
   private val mockEmailConnector = mock[EmailConnector]
   private val service            = new EmailService(mockEmailConnector)
@@ -229,6 +231,262 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
 
         val result =
           service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+
+        whenReady(result) { _ =>
+          verify(mockEmailConnector, times(2)).sendEmail(any(), any(), any())(any(), any())
+        }
+      }
+    }
+
+    "sendContactDetailsUpdatedEmails" - {
+
+      "Organisation" - {
+
+        "must successfully send email for a single contact" in {
+          val userAnswers = emptyUserAnswers
+            .copy(
+              journeyType = Some(OrgWithUtr),
+              subscriptionId = Some(testSubscriptionId),
+              displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
+            )
+            .withPage(ChangeDetailsOrgFirstNamePage, testName)
+            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+            .withPage(ChangeDetailsOrgHaveSecondContactPage, false)
+
+          val expectedParams = Map(
+            "contactName"      -> testName,
+            "carfId"           -> testSubscriptionId.value,
+            "isOrganisation"   -> "true",
+            "userBusinessName" -> "testTradingName"
+          )
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+        }
+
+        "must successfully send email for multiple contacts" in {
+          val userAnswers = emptyUserAnswers
+            .copy(
+              journeyType = Some(OrgWithoutId),
+              subscriptionId = Some(testSubscriptionId),
+              displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
+            )
+            .withPage(ChangeDetailsOrgFirstNamePage, testName)
+            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+            .withPage(ChangeDetailsOrgHaveSecondContactPage, true)
+            .withPage(ChangeDetailsOrgSecondNamePage, testNameAlt)
+            .withPage(ChangeDetailsOrgSecondEmailPage, testEmailAlt)
+
+          val expectedParams1 = Map(
+            "contactName"      -> testName,
+            "carfId"           -> testSubscriptionId.value,
+            "isOrganisation"   -> "true",
+            "userBusinessName" -> "testTradingName"
+          )
+
+          val expectedParams2 = Map(
+            "contactName"      -> testNameAlt,
+            "carfId"           -> testSubscriptionId.value,
+            "isOrganisation"   -> "true",
+            "userBusinessName" -> "testTradingName"
+          )
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams1)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmailAlt),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams2)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams1)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmailAlt),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams2)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+        }
+
+      }
+
+      "Individual" - {
+
+        "must successfully send email for IndWithNino journey" in {
+          val userAnswers = emptyUserAnswers
+            .copy(
+              journeyType = Some(IndWithNino),
+              subscriptionId = Some(testSubscriptionId),
+              displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
+            )
+            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
+
+          val expectedParams = Map(
+            "contactName"      -> "Timmy Timothy",
+            "carfId"           -> testSubscriptionId.value,
+            "isOrganisation"   -> "false",
+            "userBusinessName" -> "testTradingName"
+          )
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+        }
+
+        "must successfully send email for IndWithUtr journey" in {
+          val userAnswers = emptyUserAnswers
+            .copy(
+              journeyType = Some(IndWithUtr),
+              subscriptionId = Some(testSubscriptionId),
+              displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
+            )
+            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
+
+          val expectedParams = Map(
+            "contactName"      -> "Timmy Timothy",
+            "carfId"           -> testSubscriptionId.value,
+            "isOrganisation"   -> "false",
+            "userBusinessName" -> "testTradingName"
+          )
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+        }
+
+        "must successfully send email for IndWithoutId journey" in {
+          val userAnswers = emptyUserAnswers
+            .copy(
+              journeyType = Some(IndWithoutId),
+              subscriptionId = Some(testSubscriptionId),
+              displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
+            )
+            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
+
+          val expectedParams = Map(
+            "contactName"      -> "Timmy Timothy",
+            "carfId"           -> testSubscriptionId.value,
+            "isOrganisation"   -> "false",
+            "userBusinessName" -> "testTradingName"
+          )
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+        }
+
+      }
+
+      "must handle empty contact list without sending emails" in {
+        val result = service.sendContactDetailsUpdatedEmails(emptyUserAnswers)
+
+        whenReady(result) { _ =>
+          verify(mockEmailConnector, never()).sendEmail(
+            any[String](),
+            any[String](),
+            any[Map[String, String]]()
+          )(any[HeaderCarrier](), any[ExecutionContext]())
+        }
+      }
+
+      "must handle email connector failures gracefully" in {
+        val userAnswers = emptyUserAnswers
+          .copy(
+            journeyType = Some(OrgWithoutId),
+            subscriptionId = Some(testSubscriptionId),
+            displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
+          )
+          .withPage(ChangeDetailsOrgFirstNamePage, testName)
+          .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+          .withPage(ChangeDetailsOrgHaveSecondContactPage, true)
+          .withPage(ChangeDetailsOrgSecondNamePage, testNameAlt)
+          .withPage(ChangeDetailsOrgSecondEmailPage, testEmailAlt)
+
+        when(
+          mockEmailConnector.sendEmail(meq(testEmail), any(), any())(any(), any())
+        ).thenReturn(Future.successful(EmailSent))
+
+        when(
+          mockEmailConnector.sendEmail(meq(testEmailAlt), any(), any())(any(), any())
+        ).thenReturn(Future.successful(EmailNotSent))
+
+        val result =
+          service.sendContactDetailsUpdatedEmails(userAnswers)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(2)).sendEmail(any(), any(), any())(any(), any())

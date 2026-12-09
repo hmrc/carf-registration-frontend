@@ -99,7 +99,11 @@ object DisplaySubscriptionContact {
   implicit val format: OFormat[DisplaySubscriptionContact] = Json.format[DisplaySubscriptionContact]
 }
 
-case class DisplaySubscriptionIndividual(firstName: String, middleName: Option[String], lastName: String)
+case class DisplaySubscriptionIndividual(firstName: String, middleName: Option[String], lastName: String) {
+
+  val fullName: String = s"$firstName $lastName"
+
+}
 
 object DisplaySubscriptionIndividual {
   implicit val format: OFormat[DisplaySubscriptionIndividual] = Json.format[DisplaySubscriptionIndividual]

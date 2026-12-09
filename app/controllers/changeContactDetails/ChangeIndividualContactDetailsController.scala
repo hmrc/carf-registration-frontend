@@ -25,11 +25,10 @@ import pages.changeContactDetails.{ChangeDetailsIndividualEmailPage, ChangeDetai
 import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import services.{AuditService, SubscriptionService}
+import services.{AuditService, EmailService, SubscriptionService}
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.ChangeIndividualDetailsHelper
-
 import views.html.ChangeIndividualContactDetailsView
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -42,7 +41,8 @@ class ChangeIndividualContactDetailsController @Inject() (
     changeDetailsHelper: ChangeIndividualDetailsHelper,
     view: ChangeIndividualContactDetailsView,
     appConfig: FrontendAppConfig,
-    auditService: AuditService
+    auditService: AuditService,
+    emailService: EmailService
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
@@ -92,7 +92,7 @@ class ChangeIndividualContactDetailsController @Inject() (
                   .auditChangeContactDetails(request.userAnswers, isIndividual = true)
                   .recover { case e => () }
                   .value
-
+              _ <- emailService.sendContactDetailsUpdatedEmails(request.userAnswers)
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())
           case Left(DataError) =>
             logger.warn("[ChangeIndividualContactDetailsController][onSubmit] Had missing data on submission")

@@ -25,7 +25,7 @@ import pages.changeContactDetails.*
 import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import services.{AuditService, SubscriptionService}
+import services.{AuditService, EmailService, SubscriptionService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.ChangeOrganisationDetailsHelper
 
@@ -41,7 +41,8 @@ class ChangeOrganisationContactDetailsController @Inject() (
     changeDetailsHelper: ChangeOrganisationDetailsHelper,
     view: ChangeOrganisationContactDetailsView,
     auditService: AuditService,
-    appConfig: FrontendAppConfig
+    appConfig: FrontendAppConfig,
+    emailService: EmailService
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
@@ -118,6 +119,7 @@ class ChangeOrganisationContactDetailsController @Inject() (
                   .auditChangeContactDetails(request.userAnswers, isIndividual = false)
                   .recover { case e => () }
                   .value
+              _ <- emailService.sendContactDetailsUpdatedEmails(request.userAnswers)
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())
           case Left(DataError) =>
             logger.warn("[ChangeOrganisationContactDetailsController][onSubmit] Had missing data on submission")

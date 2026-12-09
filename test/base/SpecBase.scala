@@ -181,7 +181,9 @@ trait SpecBase
     BusinessDetails(name = "TestName", address = testAddressRegistrationResponse, safeId = testSafeId)
 
   val testName           = "Bob"
+  val testNameAlt        = "Rob"
   val testEmail          = "hi@example.com"
+  val testEmailAlt       = "bye@example.com"
   val testPhone          = "07123456789"
   val testDob: LocalDate = LocalDate.of(1990, 1, 31)
 

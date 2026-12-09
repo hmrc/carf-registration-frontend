@@ -16,14 +16,16 @@
 
 package services
 
+import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
-
-import javax.inject.{Inject, Singleton}
+import models.JourneyType.*
+import models.UserAnswers
+import pages.changeContactDetails.*
+import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
 
+import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
-import config.Constants.*
-import play.api.Logging
 
 @Singleton
 class EmailService @Inject() (
@@ -64,5 +66,77 @@ class EmailService @Inject() (
             s"[EmailService][sendEmails] Successfully sent $successCount out of ${statuses.length} registration confirmation email(s)"
           )
         }
+    }
+
+  def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers)(implicit hc: HeaderCarrier): Future[Unit] =
+    getContacts(userAnswers) match {
+      case Some(contacts) =>
+        val carfId           = userAnswers.subscriptionId.get.value
+        val isOrganisation   =
+          userAnswers.journeyType.contains(OrgWithoutId) | userAnswers.journeyType.contains(OrgWithUtr)
+        val userBusinessName =
+          userAnswers.displaySubscriptionResponse.flatMap(_.success.carfSubscriptionDetails.tradingName).getOrElse("")
+
+        Future
+          .traverse(contacts) { contact =>
+            val params = Map(
+              "contactName"      -> contact.name,
+              "carfId"           -> carfId,
+              "isOrganisation"   -> isOrganisation.toString,
+              "userBusinessName" -> userBusinessName
+            )
+            emailConnector.sendEmail(contact.email, contactDetailsUpdatedEmailTemplateId, params)
+          }
+          .map { statuses =>
+            val successCount = statuses.count(_ == EmailSent)
+            val failureCount = statuses.length - successCount
+
+            if (failureCount > 0) {
+              logger.warn(
+                s"[EmailService][sendEmails] Failed to send $failureCount out of ${statuses.length} contact details updated confirmation email(s)"
+              )
+            }
+
+            logger.info(
+              s"[EmailService][sendEmails] Successfully sent $successCount out of ${statuses.length} contact details updated confirmation email(s)"
+            )
+          }
+      case None           =>
+        Future.successful(
+          logger.warn(
+            s"[EmailService][sendContactDetailsUpdatedEmails] Failed to send emails for contact details update confirmation"
+          )
+        )
+    }
+
+  private def getContacts(userAnswers: UserAnswers): Option[List[ContactEmailInfo]] =
+    userAnswers.journeyType match {
+      case Some(value) =>
+        value match {
+          case OrgWithUtr | OrgWithoutId               =>
+            for {
+              firstName  <- userAnswers.get(ChangeDetailsOrgFirstNamePage)
+              firstEmail <- userAnswers.get(ChangeDetailsOrgFirstEmailPage)
+            } yield {
+              val firstContact = ContactEmailInfo(firstName, firstEmail)
+
+              val secondContactOpt = for {
+                hasSecond   <- userAnswers.get(ChangeDetailsOrgHaveSecondContactPage)
+                if hasSecond
+                secondName  <- userAnswers.get(ChangeDetailsOrgSecondNamePage)
+                secondEmail <- userAnswers.get(ChangeDetailsOrgSecondEmailPage)
+              } yield ContactEmailInfo(secondName, secondEmail)
+
+              List(firstContact) ++ secondContactOpt
+            }
+          case IndWithNino | IndWithUtr | IndWithoutId =>
+            for {
+              name  <- userAnswers.displaySubscriptionResponse.flatMap(
+                         _.success.carfSubscriptionDetails.primaryContact.individual
+                       )
+              email <- userAnswers.get(ChangeDetailsIndividualEmailPage)
+            } yield List(ContactEmailInfo(name.fullName, email))
+        }
+      case None        => None
     }
 }

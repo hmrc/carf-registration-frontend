@@ -26,7 +26,6 @@ import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import services.{AuditService, EmailService, SubscriptionService}
-import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import utils.ChangeIndividualDetailsHelper
 import views.html.ChangeIndividualContactDetailsView
@@ -90,7 +89,7 @@ class ChangeIndividualContactDetailsController @Inject() (
               _ <-
                 auditService
                   .auditChangeContactDetails(request.userAnswers, isIndividual = true)
-                  .recover { case e => () }
+                  .recover { case _ => () }
                   .value
               _ <- emailService.sendContactDetailsUpdatedEmails(request.userAnswers)
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())

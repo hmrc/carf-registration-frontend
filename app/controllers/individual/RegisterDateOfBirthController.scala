@@ -19,7 +19,6 @@ package controllers.individual
 import controllers.actions.*
 import controllers.routes
 import forms.individual.RegisterDateOfBirthFormProvider
-import models.error.ApiError
 import models.error.ApiError.NotFoundError
 import models.requests.DataRequest
 import models.{Mode, SafeId, UserAnswers}

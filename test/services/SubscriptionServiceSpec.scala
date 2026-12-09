@@ -111,11 +111,7 @@ class SubscriptionServiceSpec extends SpecBase {
       "should return BadRequestError when there is a problem with userAnswers" in {
         val result = testService.subscribe(emptyUserAnswers).value.futureValue
 
-        result mustBe Left(
-          MandatoryInformationMissingError(
-            "[SubscriptionService][subscribe] There has been an error building the subscription request from userAnswers"
-          )
-        )
+        result mustBe Left(MandatoryInformationMissingError("Error building the subscription request from userAnswers"))
         verify(mockConnector, never()).createSubscription(any[SubscriptionRequest])(any(), any())
       }
     }

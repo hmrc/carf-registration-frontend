@@ -27,14 +27,8 @@ import play.api.http.Status.{NOT_FOUND, OK}
 import play.api.libs.json.Json
 import uk.gov.hmrc.http.HeaderCarrier
 
-class AddressLookupConnectorISpec
-    extends ApplicationWithWiremock
-    with Matchers
-    with ScalaFutures
-    with IntegrationPatience {
-
-  implicit val hc: HeaderCarrier = HeaderCarrier()
-
+class AddressLookupConnectorISpec extends ApplicationWithWiremock {
+  
   val connector: AddressLookupConnector = app.injector.instanceOf[AddressLookupConnector]
 
   val searchByPostcodeValidResponse: Seq[AddressResponse] = Seq(
@@ -55,8 +49,8 @@ class AddressLookupConnectorISpec
     filter = Some("1")
   )
 
-  "searchByPostcode" should {
-    "successfully retrieve a list of addresses" in {
+  "searchByPostcode" - {
+    "must successfully retrieve a list of addresses" in {
       stubFor(
         post(urlPathMatching("/address-lookup/lookup"))
           .willReturn(
@@ -71,7 +65,7 @@ class AddressLookupConnectorISpec
       result shouldBe Right(searchByPostcodeValidResponse)
     }
 
-    "return a Json validation error if unexpected response is returned from the other service" in {
+    "must return a Json validation error if unexpected response is returned from the other service" in {
       stubFor(
         post(urlPathMatching("/address-lookup/lookup"))
           .willReturn(
@@ -86,7 +80,7 @@ class AddressLookupConnectorISpec
       result shouldBe Left(ApiError.JsonValidationError)
     }
 
-    "return an internal server error if a non 200 response is returned by the other service" in {
+    "must return an internal server error if a non 200 response is returned by the other service" in {
       stubFor(
         post(urlPathMatching("/address-lookup/lookup"))
           .willReturn(

@@ -117,7 +117,7 @@ class ChangeOrganisationContactDetailsController @Inject() (
               _ <-
                 auditService
                   .auditChangeContactDetails(request.userAnswers, isIndividual = false)
-                  .recover { case e => () }
+                  .recover { case _ => () }
                   .value
               _ <- emailService.sendContactDetailsUpdatedEmails(request.userAnswers)
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())

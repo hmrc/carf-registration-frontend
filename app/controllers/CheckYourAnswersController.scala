@@ -23,7 +23,7 @@ import models.JourneyType.{IndWithNino, IndWithUtr, IndWithoutId, OrgWithUtr, Or
 import models.error.ApiError.AlreadyRegisteredError
 import models.error.{ApiError, DataError}
 import models.requests.DataRequest
-import models.{JourneyType, NormalMode, SafeId, SubscriptionId, UserAnswers}
+import models.{JourneyType, NormalMode, SubscriptionId, UserAnswers}
 import navigation.Navigator
 import pages.NavigatorOnlyCheckYourAnswersErrors
 import play.api.Logging
@@ -60,27 +60,6 @@ class CheckYourAnswersController @Inject() (
     with I18nSupport
     with Logging {
 
-  private def businessDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.getBusinessDetailsSectionMaybe(userAnswers)
-
-  private def orgWithoutIdDetailsMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.getOrgWithoutIdDetailsMaybe(userAnswers)
-
-  private def firstContactDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.getFirstContactDetailsSectionMaybe(userAnswers)
-
-  private def secondContactDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.getSecondContactDetailsSectionMaybe(userAnswers)
-
-  private def indWithNinoYourDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.indWithNinoYourDetailsMaybe(userAnswers)
-
-  private def indWithoutIdYourDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.indWithoutIdYourDetailsMaybe(userAnswers)
-
-  private def indContactDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
-    helper.indContactDetailsMaybe(userAnswers)
-
   def onPageLoad(): Action[AnyContent] = (identify() andThen getData() andThen submissionLock andThen requireData) {
     implicit request =>
       val userAnswers = request.userAnswers
@@ -102,6 +81,47 @@ class CheckYourAnswersController @Inject() (
           Redirect(controllers.routes.InformationMissingController.onPageLoad())
       }
   }
+
+  def onSubmit(): Action[AnyContent] = (identify() andThen getData() andThen submissionLock andThen requireData)
+    .async { implicit request =>
+      if (isMatchValidOrNotNeeded(request.userAnswers)) {
+        subscribeAndEnrol().value.map {
+          case Right(result)                => result
+          case Left(AlreadyRegisteredError) =>
+            Redirect(navigator.nextPage(NavigatorOnlyCheckYourAnswersErrors, NormalMode, request.userAnswers))
+          case Left(DataError)              =>
+            logger.warn("[CheckYourAnswersController][onSubmit] Had missing data on submission")
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          case error                        =>
+            logger.warn(s"[CheckYourAnswersController][onSubmit] Failed to subscribe: $error")
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+      } else {
+        logger.warn("[CheckYourAnswersController][onSubmit] Error! Valid match was not found for this user")
+        Future.successful(Redirect(controllers.routes.InformationMissingController.onPageLoad()))
+      }
+    }
+
+  private def businessDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.getBusinessDetailsSectionMaybe(userAnswers)
+
+  private def orgWithoutIdDetailsMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.getOrgWithoutIdDetailsMaybe(userAnswers)
+
+  private def firstContactDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.getFirstContactDetailsSectionMaybe(userAnswers)
+
+  private def secondContactDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.getSecondContactDetailsSectionMaybe(userAnswers)
+
+  private def indWithNinoYourDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.indWithNinoYourDetailsMaybe(userAnswers)
+
+  private def indWithoutIdYourDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.indWithoutIdYourDetailsMaybe(userAnswers)
+
+  private def indContactDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.indContactDetailsMaybe(userAnswers)
 
   private def isMatchValidOrNotNeeded(userAnswers: UserAnswers): Boolean =
     userAnswers.hasValidMatch || JourneyType.isWithoutIdJourney(userAnswers.journeyType)
@@ -137,26 +157,6 @@ class CheckYourAnswersController @Inject() (
         } yield Seq(section1, section2)
     }
 
-  def onSubmit(): Action[AnyContent] = (identify() andThen getData() andThen submissionLock andThen requireData)
-    .async { implicit request =>
-      if (isMatchValidOrNotNeeded(request.userAnswers)) {
-        subscribeAndEnrol().value.map {
-          case Right(result)                => result
-          case Left(AlreadyRegisteredError) =>
-            Redirect(navigator.nextPage(NavigatorOnlyCheckYourAnswersErrors, NormalMode, request.userAnswers))
-          case Left(DataError)              =>
-            logger.warn("[CheckYourAnswersController][onSubmit] Had missing data on submission")
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          case error                        =>
-            logger.warn(s"[CheckYourAnswersController][onSubmit] Failed to subscribe: $error")
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
-      } else {
-        logger.warn("[CheckYourAnswersController][onSubmit] Error! Valid match was not found for this user")
-        Future.successful(Redirect(controllers.routes.InformationMissingController.onPageLoad()))
-      }
-    }
-
   private def subscribeAndEnrol()(implicit request: DataRequest[AnyContent], ec: ExecutionContext) = {
     lazy val answers = request.userAnswers
     for {
@@ -166,7 +166,7 @@ class CheckYourAnswersController @Inject() (
       _                     <- enrolmentCall(answers, subscriptionId)
       _                     <-
         journeyTypeMaybe.fold(ResultT.fromValue(())) { journeyType =>
-          auditService.auditRegistration(userAnswersWithSafeId, journeyType, request.affinityGroup).recover { case e =>
+          auditService.auditRegistration(userAnswersWithSafeId, journeyType, request.affinityGroup).recover { case _ =>
             ResultT.fromValue(())
           }
         }

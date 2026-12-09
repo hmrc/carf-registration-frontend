@@ -26,48 +26,23 @@ import play.api.http.Status.{BAD_REQUEST, INTERNAL_SERVER_ERROR, NO_CONTENT}
 import play.api.libs.json.{JsValue, Json}
 import uk.gov.hmrc.http.HeaderCarrier
 
-class EnrolmentConnectorISpec extends ApplicationWithWiremock
-  with Matchers
-  with ScalaFutures
-  with IntegrationPatience {
-
-  implicit val hc: HeaderCarrier = HeaderCarrier()
-
+class EnrolmentConnectorISpec extends ApplicationWithWiremock {
+  
   val connector: EnrolmentConnector = app.injector.instanceOf[EnrolmentConnector]
-
-  val enrolmentRequestValidAsJson: JsValue = Json.parse(
-    s"""
-       |{
-       |  "identifiers": [ { "key": "CARFID", "value": "AA000003D" } ],
-       |  "verifiers": [
-       |          {
-       |              "key": "PostCode",
-       |              "value": "N15 2FY"
-       |          },
-       |          {
-       |              "key": "IsAbroad",
-       |              "value": "N"
-       |          }
-       |   ]
-       |}
-       |""".stripMargin
-  )
-
+  
   val enrolmentRequestValid = EnrolmentRequest(
-    Seq(Identifier("CARFID", "AA000003D")),
+    Seq(Identifier("CARFID", testCarfId)),
     Seq(
       Verifier("PostCode", "N15 2FY"),
-      Verifier("IsAbroad", "N"),
+      Verifier("IsAbroad", "N")
     )
   )
-
-  val url = "/tax-enrolments/service/HMRC-CARF-ORG/enrolment"
-
-  "createEnrolment" should {
-    "successfully receive NO Content response (And make a call once)" in {
+  
+  "createEnrolment" - {
+    "must successfully receive NO Content response (And make a call once)" in {
 
       stubFor(
-        put(urlPathMatching(url))
+        put(urlPathMatching(createEnrolmentUrl))
           .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
           .willReturn(
             aResponse()
@@ -79,15 +54,17 @@ class EnrolmentConnectorISpec extends ApplicationWithWiremock
 
       assert(result.isRight)
 
-      verify(1, putRequestedFor(urlPathMatching(url))
-        .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
+      verify(
+        1,
+        putRequestedFor(urlPathMatching(createEnrolmentUrl))
+          .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
       )
 
     }
 
-    "return Left when a Bad Request response status is received (And make a call once)" in {
+    "must return Left when a Bad Request response status is received (And make a call once)" in {
       stubFor(
-        put(urlPathMatching(url))
+        put(urlPathMatching(createEnrolmentUrl))
           .willReturn(
             aResponse()
               .withStatus(BAD_REQUEST)
@@ -99,14 +76,16 @@ class EnrolmentConnectorISpec extends ApplicationWithWiremock
 
       result shouldBe Left(ApiError.BadRequestError)
 
-      verify(1, putRequestedFor(urlPathMatching(url))
-        .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
+      verify(
+        1,
+        putRequestedFor(urlPathMatching(createEnrolmentUrl))
+          .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
       )
     }
-    
-    "return Left when a Internal Server Error response status is received (And make three total calls)" in {
+
+    "must return Left when a Internal Server Error response status is received (And make three total calls)" in {
       stubFor(
-        put(urlPathMatching(url))
+        put(urlPathMatching(createEnrolmentUrl))
           .willReturn(
             aResponse()
               .withStatus(INTERNAL_SERVER_ERROR)
@@ -118,8 +97,10 @@ class EnrolmentConnectorISpec extends ApplicationWithWiremock
 
       result shouldBe Left(ApiError.InternalServerError)
 
-      verify(3, putRequestedFor(urlPathMatching(url))
-        .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
+      verify(
+        3,
+        putRequestedFor(urlPathMatching(createEnrolmentUrl))
+          .withRequestBody(equalToJson(enrolmentRequestValidAsJson.toString))
       )
     }
   }

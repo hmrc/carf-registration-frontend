@@ -249,12 +249,9 @@ class EmailServiceSpec extends SpecBase {
               subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
             )
-            .withPage(ChangeDetailsOrgFirstNamePage, testName)
-            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
-            .withPage(ChangeDetailsOrgHaveSecondContactPage, false)
 
           val expectedParams = Map(
-            "contactName"      -> testName,
+            "contactName"      -> "Bobby",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
@@ -284,23 +281,19 @@ class EmailServiceSpec extends SpecBase {
             .copy(
               journeyType = Some(OrgWithoutId),
               subscriptionId = Some(testSubscriptionId),
-              displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
+              displaySubscriptionResponse =
+                Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
             )
-            .withPage(ChangeDetailsOrgFirstNamePage, testName)
-            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
-            .withPage(ChangeDetailsOrgHaveSecondContactPage, true)
-            .withPage(ChangeDetailsOrgSecondNamePage, testNameAlt)
-            .withPage(ChangeDetailsOrgSecondEmailPage, testEmailAlt)
 
           val expectedParams1 = Map(
-            "contactName"      -> testName,
+            "contactName"      -> "Bobby",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
           )
 
           val expectedParams2 = Map(
-            "contactName"      -> testNameAlt,
+            "contactName"      -> "Robby",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
@@ -339,6 +332,7 @@ class EmailServiceSpec extends SpecBase {
               meq(expectedParams2)
             )(any[HeaderCarrier](), any[ExecutionContext]())
           }
+
         }
 
       }
@@ -352,13 +346,12 @@ class EmailServiceSpec extends SpecBase {
               subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
             )
-            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
 
           val expectedParams = Map(
             "contactName"      -> "Timmy Timothy",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "false",
-            "userBusinessName" -> "testTradingName"
+            "userBusinessName" -> "Timmy Timothy"
           )
 
           when(
@@ -393,7 +386,7 @@ class EmailServiceSpec extends SpecBase {
             "contactName"      -> "Timmy Timothy",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "false",
-            "userBusinessName" -> "testTradingName"
+            "userBusinessName" -> "Timmy Timothy"
           )
 
           when(
@@ -428,7 +421,7 @@ class EmailServiceSpec extends SpecBase {
             "contactName"      -> "Timmy Timothy",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "false",
-            "userBusinessName" -> "testTradingName"
+            "userBusinessName" -> "Timmy Timothy"
           )
 
           when(
@@ -469,13 +462,8 @@ class EmailServiceSpec extends SpecBase {
           .copy(
             journeyType = Some(OrgWithoutId),
             subscriptionId = Some(testSubscriptionId),
-            displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
+            displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
           )
-          .withPage(ChangeDetailsOrgFirstNamePage, testName)
-          .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
-          .withPage(ChangeDetailsOrgHaveSecondContactPage, true)
-          .withPage(ChangeDetailsOrgSecondNamePage, testNameAlt)
-          .withPage(ChangeDetailsOrgSecondEmailPage, testEmailAlt)
 
         when(
           mockEmailConnector.sendEmail(meq(testEmail), any(), any())(any(), any())

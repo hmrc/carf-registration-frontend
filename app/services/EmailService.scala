@@ -20,6 +20,7 @@ import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
 import models.JourneyType.*
 import models.UserAnswers
+import models.responses.DisplaySubscriptionDetails
 import pages.changeContactDetails.*
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
@@ -71,20 +72,21 @@ class EmailService @Inject() (
   def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers)(implicit hc: HeaderCarrier): Future[Unit] =
     getContacts(userAnswers) match {
       case Some(contacts) =>
-        val carfId           = userAnswers.subscriptionId.get.value
-        val isOrganisation   =
+        val carfId         = userAnswers.subscriptionId.get.value
+        val isOrganisation =
           userAnswers.journeyType.contains(OrgWithoutId) | userAnswers.journeyType.contains(OrgWithUtr)
-        val userBusinessName =
-          userAnswers.displaySubscriptionResponse.flatMap(_.success.carfSubscriptionDetails.tradingName).getOrElse("")
 
         Future
           .traverse(contacts) { contact =>
-            val params = Map(
-              "contactName"      -> contact.name,
-              "carfId"           -> carfId,
-              "isOrganisation"   -> isOrganisation.toString,
-              "userBusinessName" -> userBusinessName
+            val base = Map(
+              "contactName"    -> contact.name,
+              "carfId"         -> carfId,
+              "isOrganisation" -> isOrganisation.toString
             )
+
+            val params =
+              withUserBusinessName(userAnswers, base)
+
             emailConnector.sendEmail(contact.email, contactDetailsUpdatedEmailTemplateId, params)
           }
           .map { statuses =>
@@ -109,34 +111,42 @@ class EmailService @Inject() (
         )
     }
 
-  private def getContacts(userAnswers: UserAnswers): Option[List[ContactEmailInfo]] =
-    userAnswers.journeyType match {
-      case Some(value) =>
-        value match {
-          case OrgWithUtr | OrgWithoutId               =>
-            for {
-              firstName  <- userAnswers.get(ChangeDetailsOrgFirstNamePage)
-              firstEmail <- userAnswers.get(ChangeDetailsOrgFirstEmailPage)
-            } yield {
-              val firstContact = ContactEmailInfo(firstName, firstEmail)
+  private def getContacts(userAnswers: UserAnswers): Option[List[ContactEmailInfo]] = {
+    val firstContactEmailInfo = for {
+      primaryContact <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
+      firstName      <- primaryContact.contactName
+      firstEmail      = primaryContact.email
+    } yield ContactEmailInfo(firstName, firstEmail)
 
-              val secondContactOpt = for {
-                hasSecond   <- userAnswers.get(ChangeDetailsOrgHaveSecondContactPage)
-                if hasSecond
-                secondName  <- userAnswers.get(ChangeDetailsOrgSecondNamePage)
-                secondEmail <- userAnswers.get(ChangeDetailsOrgSecondEmailPage)
-              } yield ContactEmailInfo(secondName, secondEmail)
+    val secondContactEmailInfo = for {
+      secondaryContact <-
+        userAnswers.displaySubscriptionResponse.flatMap(_.success.carfSubscriptionDetails.secondaryContact)
+      secondaryName    <- secondaryContact.contactName
+      secondaryEmail    = secondaryContact.email
+    } yield ContactEmailInfo(secondaryName, secondaryEmail)
 
-              List(firstContact) ++ secondContactOpt
-            }
-          case IndWithNino | IndWithUtr | IndWithoutId =>
-            for {
-              name  <- userAnswers.displaySubscriptionResponse.flatMap(
-                         _.success.carfSubscriptionDetails.primaryContact.individual
-                       )
-              email <- userAnswers.get(ChangeDetailsIndividualEmailPage)
-            } yield List(ContactEmailInfo(name.fullName, email))
-        }
-      case None        => None
+    Some(List(firstContactEmailInfo, secondContactEmailInfo).flatten).filter(_.nonEmpty)
+  }
+
+  private def userBusinessName(userAnswers: UserAnswers): Option[String] =
+    userAnswers.displaySubscriptionResponse.flatMap(
+      _.success.carfSubscriptionDetails.primaryContact.individual
+        .map(_.fullName)
+        .orElse(
+          userAnswers.displaySubscriptionResponse
+            .flatMap(_.success.carfSubscriptionDetails.tradingName.map(_.trim).filter(_.nonEmpty))
+        )
+    )
+
+  private def withUserBusinessName(
+      userAnswers: UserAnswers,
+      params: Map[String, String]
+  ): Map[String, String] =
+    userBusinessName(userAnswers) match {
+      case Some(name) => params + ("userBusinessName" -> name)
+      case None       =>
+        logger.info(s"[EmailService][withUserBusinessName] User business name not known, using fallback content")
+        params
     }
+
 }

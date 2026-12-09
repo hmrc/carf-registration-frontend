@@ -215,6 +215,14 @@ trait SpecBase
     mobile = None
   )
 
+  def testOrganisationContactAlt = DisplaySubscriptionContact(
+    individual = None,
+    organisation = Some(DisplaySubscriptionOrganisation(name = "Robby")),
+    email = testEmailAlt,
+    phone = Some(testPhone),
+    mobile = None
+  )
+
   lazy val testOrganisationDisplaySubscriptionResponse = DisplaySubscriptionResponse(success =
     DisplaySubscriptionSuccess(
       processingDate = LocalDate.now().toString,
@@ -240,6 +248,20 @@ trait SpecBase
       )
     )
   )
+
+  lazy val testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails =
+    DisplaySubscriptionResponse(success =
+      DisplaySubscriptionSuccess(
+        processingDate = LocalDate.now().toString,
+        carfSubscriptionDetails = DisplaySubscriptionDetails(
+          carfReference = testSubscriptionId.value,
+          tradingName = Some("testTradingName"),
+          gbUser = true,
+          primaryContact = testOrganisationContact,
+          secondaryContact = Some(testOrganisationContactAlt)
+        )
+      )
+    )
 
   lazy val testOrganisationDisplaySubscriptionResponseWithNoPhone = DisplaySubscriptionResponse(success =
     DisplaySubscriptionSuccess(

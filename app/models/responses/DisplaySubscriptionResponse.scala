@@ -93,7 +93,14 @@ case class DisplaySubscriptionContact(
     email: String,
     phone: Option[String],
     mobile: Option[String]
-)
+) {
+  val contactName: Option[String] =
+    (individual, organisation) match {
+      case (Some(ind), None) => Some(ind.fullName)
+      case (None, Some(org)) => Some(org.name)
+      case _                 => None
+    }
+}
 
 object DisplaySubscriptionContact {
   implicit val format: OFormat[DisplaySubscriptionContact] = Json.format[DisplaySubscriptionContact]

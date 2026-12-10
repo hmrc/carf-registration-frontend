@@ -20,8 +20,6 @@ import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
 import models.JourneyType.*
 import models.UserAnswers
-import models.responses.DisplaySubscriptionDetails
-import pages.changeContactDetails.*
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -128,15 +126,12 @@ class EmailService @Inject() (
     Some(List(firstContactEmailInfo, secondContactEmailInfo).flatten).filter(_.nonEmpty)
   }
 
-  private def userBusinessName(userAnswers: UserAnswers): Option[String] =
-    userAnswers.displaySubscriptionResponse.flatMap(
-      _.success.carfSubscriptionDetails.primaryContact.individual
-        .map(_.fullName)
-        .orElse(
-          userAnswers.displaySubscriptionResponse
-            .flatMap(_.success.carfSubscriptionDetails.tradingName.map(_.trim).filter(_.nonEmpty))
-        )
-    )
+  private def userBusinessName(userAnswers: UserAnswers): Option[String] = {
+    val details = userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails)
+    details
+      .flatMap(_.primaryContact.individual.map(_.fullName))
+      .orElse(details.flatMap(_.tradingName.map(_.trim).filter(_.nonEmpty)))
+  }
 
   private def withUserBusinessName(
       userAnswers: UserAnswers,
@@ -145,7 +140,7 @@ class EmailService @Inject() (
     userBusinessName(userAnswers) match {
       case Some(name) => params + ("userBusinessName" -> name)
       case None       =>
-        logger.info(s"[EmailService][withUserBusinessName] User business name not known, using fallback content")
+        logger.warn(s"[EmailService][withUserBusinessName] User business name not known, using fallback content")
         params
     }
 

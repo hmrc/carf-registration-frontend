@@ -63,6 +63,7 @@ object Constants {
 
   val CARFID                                        = "CARFID"
   val registrationSuccessfulEmailTemplateId: String = "carf_registration_successful"
+  val contactDetailsUpdatedEmailTemplateId: String  = "carf_contact_details_updated"
 
   val indGeneralPage: List[Settable[_]]    = List(HaveNiNumberPage)
   val indWithNinoPages: List[Settable[_]]  = List(NiNumberPage, WhatIsYourNameIndividualPage, RegisterDateOfBirthPage)

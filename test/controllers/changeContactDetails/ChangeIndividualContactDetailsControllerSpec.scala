@@ -28,7 +28,7 @@ import play.api.inject.bind
 import play.api.mvc.Result
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.{AuditService, SubscriptionService}
+import services.{AuditService, EmailService, SubscriptionService}
 import types.ResultT
 import uk.gov.hmrc.govukfrontend.views.Aliases.Text
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.{Key, SummaryListRow}
@@ -183,10 +183,11 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase {
     }
 
     "onSubmit" - {
-      "must redirect to success page if update subscription is successful" in new Setup(emptyUserAnswers) {
+      "must audit, email and redirect to success page if update subscription is successful" in new Setup(emptyUserAnswers) {
         when(mockSubscriptionService.updateSubscription(any[UserAnswers], any[String])(any(), any()))
           .thenReturn(ResultT.fromValue(testSubscriptionId))
         when(mockAuditService.auditChangeContactDetails(any(), any())(any())).thenReturn(ResultT.fromValue(()))
+        when(mockEmailService.sendContactDetailsUpdatedEmails(any())(any())).thenReturn(Future((): Unit))
 
         val request                = FakeRequest(POST, pageRoute)
         val result: Future[Result] = route(application, request).value
@@ -199,6 +200,28 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase {
 
         verify(mockSubscriptionService, times(1)).updateSubscription(any[UserAnswers], any[String])(any(), any())
         verify(mockAuditService, times(1)).auditChangeContactDetails(any(), any())(any())
+        verify(mockEmailService, times(1)).sendContactDetailsUpdatedEmails(any())(any())
+      }
+      "when the email service call returns an error the request should still be successful" in new Setup(
+        emptyUserAnswers
+      ) {
+        when(mockSubscriptionService.updateSubscription(any[UserAnswers], any[String])(any(), any()))
+          .thenReturn(ResultT.fromValue(testSubscriptionId))
+        when(mockAuditService.auditChangeContactDetails(any(), any())(any())).thenReturn(ResultT.fromValue(()))
+        when(mockEmailService.sendContactDetailsUpdatedEmails(any())(any())).thenReturn(Future.failed(InternalError("bang")))
+
+        val request                = FakeRequest(POST, pageRoute)
+        val result: Future[Result] = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual controllers.changeContactDetails.routes.ChangeDetailsUpdatedController
+          .onPageLoad()
+          .url
+
+        verify(mockSubscriptionService, times(1)).updateSubscription(any[UserAnswers], any[String])(any(), any())
+        verify(mockAuditService, times(1)).auditChangeContactDetails(any(), any())(any())
+        verify(mockEmailService, times(1)).sendContactDetailsUpdatedEmails(any())(any())
       }
       "when the audit service call returns an error the request should still be successful" in new Setup(
         emptyUserAnswers
@@ -207,8 +230,9 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase {
           .thenReturn(ResultT.fromValue(testSubscriptionId))
         when(mockAuditService.auditChangeContactDetails(any(), any())(any()))
           .thenReturn(ResultT.fromError(InternalServerError))
+        when(mockEmailService.sendContactDetailsUpdatedEmails(any())(any())).thenReturn(Future((): Unit))
 
-        val request                = FakeRequest(POST, pageRoute)
+        val request = FakeRequest(POST, pageRoute)
         val result: Future[Result] = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
@@ -219,6 +243,7 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase {
 
         verify(mockSubscriptionService, times(1)).updateSubscription(any[UserAnswers], any[String])(any(), any())
         verify(mockAuditService, times(1)).auditChangeContactDetails(any(), any())(any())
+        verify(mockEmailService, times(1)).sendContactDetailsUpdatedEmails(any())(any())
       }
       "must redirect to journey recovery if update subscription is unsuccessful" in new Setup(emptyUserAnswers) {
         when(mockSubscriptionService.updateSubscription(any[UserAnswers], any[String])(any(), any()))
@@ -248,6 +273,7 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase {
     final val mockSubscriptionService = mock[SubscriptionService]
     final val mockChangeDetailsHelper = mock[ChangeIndividualDetailsHelper]
     final val mockAuditService        = mock[AuditService]
+    final val mockEmailService        = mock[EmailService]
     final val mockAppConfig           = mock[FrontendAppConfig]
 
     val application: Application =
@@ -256,6 +282,7 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase {
           bind[SubscriptionService].toInstance(mockSubscriptionService),
           bind[ChangeIndividualDetailsHelper].toInstance(mockChangeDetailsHelper),
           bind[AuditService].toInstance(mockAuditService),
+          bind[EmailService].toInstance(mockEmailService),
           bind[FrontendAppConfig].toInstance(mockAppConfig)
         )
         .build()

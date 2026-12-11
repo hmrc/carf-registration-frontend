@@ -181,7 +181,9 @@ trait SpecBase
     BusinessDetails(name = "TestName", address = testAddressRegistrationResponse, safeId = testSafeId)
 
   val testName           = "Bob"
+  val testNameAlt        = "Rob"
   val testEmail          = "hi@example.com"
+  val testEmailAlt       = "bye@example.com"
   val testPhone          = "07123456789"
   val testDob: LocalDate = LocalDate.of(1990, 1, 31)
 
@@ -213,12 +215,33 @@ trait SpecBase
     mobile = None
   )
 
+  def testOrganisationContactAlt = DisplaySubscriptionContact(
+    individual = None,
+    organisation = Some(DisplaySubscriptionOrganisation(name = "Robby")),
+    email = testEmailAlt,
+    phone = Some(testPhone),
+    mobile = None
+  )
+
   lazy val testOrganisationDisplaySubscriptionResponse = DisplaySubscriptionResponse(success =
     DisplaySubscriptionSuccess(
       processingDate = LocalDate.now().toString,
       carfSubscriptionDetails = DisplaySubscriptionDetails(
         carfReference = testSubscriptionId.value,
         tradingName = Some("testTradingName"),
+        gbUser = true,
+        primaryContact = testOrganisationContact,
+        secondaryContact = None
+      )
+    )
+  )
+
+  lazy val testDisplaySubscriptionResponseWithoutBusinessName = DisplaySubscriptionResponse(success =
+    DisplaySubscriptionSuccess(
+      processingDate = LocalDate.now().toString,
+      carfSubscriptionDetails = DisplaySubscriptionDetails(
+        carfReference = testSubscriptionId.value,
+        tradingName = None,
         gbUser = true,
         primaryContact = testOrganisationContact,
         secondaryContact = None
@@ -238,6 +261,20 @@ trait SpecBase
       )
     )
   )
+
+  lazy val testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails =
+    DisplaySubscriptionResponse(success =
+      DisplaySubscriptionSuccess(
+        processingDate = LocalDate.now().toString,
+        carfSubscriptionDetails = DisplaySubscriptionDetails(
+          carfReference = testSubscriptionId.value,
+          tradingName = Some("testTradingName"),
+          gbUser = true,
+          primaryContact = testOrganisationContact,
+          secondaryContact = Some(testOrganisationContactAlt)
+        )
+      )
+    )
 
   lazy val testOrganisationDisplaySubscriptionResponseWithNoPhone = DisplaySubscriptionResponse(success =
     DisplaySubscriptionSuccess(

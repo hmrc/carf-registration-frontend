@@ -65,7 +65,7 @@ class RegistrationConfirmationController @Inject() (
             case _                         => None
           }
         for {
-          _              <- emailService.sendEmails(contacts, maybeSubscriptionId, haveEmailsSentAlready)
+          _              <- emailService.sendRegistrationSuccessEmails(contacts, maybeSubscriptionId, haveEmailsSentAlready)
           updatedAnswers <- Future.fromTry(request.userAnswers.set(SubmissionSucceededPage, true))
           _              <- sessionRepository.set(updatedAnswers)
         } yield Ok(

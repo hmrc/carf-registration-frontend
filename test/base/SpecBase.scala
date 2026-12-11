@@ -236,6 +236,19 @@ trait SpecBase
     )
   )
 
+  lazy val testDisplaySubscriptionResponseWithoutBusinessName = DisplaySubscriptionResponse(success =
+    DisplaySubscriptionSuccess(
+      processingDate = LocalDate.now().toString,
+      carfSubscriptionDetails = DisplaySubscriptionDetails(
+        carfReference = testSubscriptionId.value,
+        tradingName = None,
+        gbUser = true,
+        primaryContact = testOrganisationContact,
+        secondaryContact = None
+      )
+    )
+  )
+
   lazy val testOrganisationDisplaySubscriptionResponseSecondContact = DisplaySubscriptionResponse(success =
     DisplaySubscriptionSuccess(
       processingDate = LocalDate.now().toString,

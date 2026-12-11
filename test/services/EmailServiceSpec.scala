@@ -40,9 +40,7 @@ class EmailServiceSpec extends SpecBase {
   }
 
   "EmailService" - {
-
-    "sendEmails" - {
-
+    "sendRegistrationSuccessEmails" - {
       "must successfully send email for a single contact with CARF reference" in {
         val contact        = ContactEmailInfo("John Doe", "john@example.com")
         val subscriptionId = "sub123"
@@ -62,7 +60,7 @@ class EmailServiceSpec extends SpecBase {
         ).thenReturn(Future.successful(EmailSent))
 
         val result =
-          service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+          service.sendRegistrationSuccessEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -90,7 +88,7 @@ class EmailServiceSpec extends SpecBase {
         ).thenReturn(Future.successful(EmailSent))
 
         val result =
-          service.sendEmails(contacts, None, haveEmailsSentAlready = false)
+          service.sendRegistrationSuccessEmails(contacts, None, haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -131,7 +129,7 @@ class EmailServiceSpec extends SpecBase {
         ).thenReturn(Future.successful(EmailSent))
 
         val result =
-          service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+          service.sendRegistrationSuccessEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -171,7 +169,7 @@ class EmailServiceSpec extends SpecBase {
         ).thenReturn(Future.successful(EmailSent))
 
         val result =
-          service.sendEmails(contacts, None, haveEmailsSentAlready = false)
+          service.sendRegistrationSuccessEmails(contacts, None, haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -189,7 +187,7 @@ class EmailServiceSpec extends SpecBase {
       }
 
       "must handle empty contact list without sending emails" in {
-        val result = service.sendEmails(Nil, Some("sub123"), haveEmailsSentAlready = false)
+        val result = service.sendRegistrationSuccessEmails(Nil, Some("sub123"), haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, never()).sendEmail(
@@ -204,7 +202,7 @@ class EmailServiceSpec extends SpecBase {
         val contact  = ContactEmailInfo("John Doe", "john@example.com")
         val contacts = List(contact)
 
-        val result = service.sendEmails(contacts, Some("sub123"), haveEmailsSentAlready = true)
+        val result = service.sendRegistrationSuccessEmails(contacts, Some("sub123"), haveEmailsSentAlready = true)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, never()).sendEmail(
@@ -230,7 +228,7 @@ class EmailServiceSpec extends SpecBase {
         ).thenReturn(Future.successful(EmailNotSent))
 
         val result =
-          service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+          service.sendRegistrationSuccessEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(2)).sendEmail(any(), any(), any())(any(), any())
@@ -239,9 +237,7 @@ class EmailServiceSpec extends SpecBase {
     }
 
     "sendContactDetailsUpdatedEmails" - {
-
       "Organisation" - {
-
         "must successfully send email for a single contact" in {
           val userAnswers = emptyUserAnswers
             .copy(
@@ -255,6 +251,39 @@ class EmailServiceSpec extends SpecBase {
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
+          )
+
+          when(
+            mockEmailConnector.sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          ).thenReturn(Future.successful(EmailSent))
+
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+
+          whenReady(result) { _ =>
+            verify(mockEmailConnector, times(1)).sendEmail(
+              meq(testEmail),
+              meq(contactDetailsUpdatedEmailTemplateId),
+              meq(expectedParams)
+            )(any[HeaderCarrier](), any[ExecutionContext]())
+          }
+        }
+
+        "must successfully send email for a single contact when a business name cannot be found" in {
+          val userAnswers = emptyUserAnswers
+            .copy(
+              journeyType = Some(OrgWithUtr),
+              subscriptionId = Some(testSubscriptionId),
+              displaySubscriptionResponse = Some(testDisplaySubscriptionResponseWithoutBusinessName)
+            )
+
+          val expectedParams = Map(
+            "contactName"    -> "Bobby",
+            "carfId"         -> testSubscriptionId.value,
+            "isOrganisation" -> "true"
           )
 
           when(
@@ -338,7 +367,6 @@ class EmailServiceSpec extends SpecBase {
       }
 
       "Individual" - {
-
         "must successfully send email for IndWithNino journey" in {
           val userAnswers = emptyUserAnswers
             .copy(

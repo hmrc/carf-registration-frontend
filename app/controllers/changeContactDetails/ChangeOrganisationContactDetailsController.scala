@@ -119,7 +119,7 @@ class ChangeOrganisationContactDetailsController @Inject() (
                   .auditChangeContactDetails(request.userAnswers, isIndividual = false)
                   .recover { case _ => () }
                   .value
-              _ <- emailService.sendContactDetailsUpdatedEmails(request.userAnswers)
+              _ <- emailService.sendContactDetailsUpdatedEmails(request.userAnswers).recover { case _ => () }
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())
           case Left(DataError) =>
             logger.warn("[ChangeOrganisationContactDetailsController][onSubmit] Had missing data on submission")

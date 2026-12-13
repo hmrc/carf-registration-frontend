@@ -21,7 +21,7 @@ import controllers.routes
 import forms.organisation.FirstContactEmailFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.when
 import pages.organisation.{FirstContactEmailPage, FirstContactNamePage}
 import play.api.data.Form
@@ -95,7 +95,11 @@ class FirstContactEmailControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(
+        mockSessionRepository.set(
+          argThat[UserAnswers](ua => ua.get(FirstContactEmailPage).contains("answer@email.com"))
+        )
+      ) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))

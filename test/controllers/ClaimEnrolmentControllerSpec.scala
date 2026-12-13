@@ -74,7 +74,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
     "must return OK and the correct view for a GET when a UTR exists in the request and the registration call is successful" in new Setup(
       requestUtr = Some(testUtrString)
     ) {
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
 
       running(application) {
@@ -106,7 +106,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
     "must redirect to Journey Recovery for a GET when a UTR exists in the request but the registration call is unsuccessful" in new Setup(
       requestUtr = Some(testUtrString)
     ) {
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Left(ApiError.InternalServerError)))
 
       running(application) {
@@ -124,7 +124,10 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       userAnswers = Some(emptyUserAnswers.withPage(PasscodePage, "123"))
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(
+        mockRegistrationService
+          .getBusinessWithUtr(eqTo(emptyUserAnswers.withPage(PasscodePage, "123")), eqTo(testUtrString))(any())
+      )
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq(testClaimEnrolmentInformation))
@@ -155,7 +158,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       requestUtr = Some(testUtrString)
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq(testClaimEnrolmentInformation))
@@ -186,7 +189,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       requestUtr = Some(testUtrString)
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         None
@@ -208,7 +211,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       requestUtr = Some(testUtrString)
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Left(InternalServerError)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq(testClaimEnrolmentInformation))
@@ -230,7 +233,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       requestUtr = Some(testUtrString)
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq.empty)
@@ -252,7 +255,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       requestUtr = Some(testUtrString)
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq.empty)
@@ -274,7 +277,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
       requestUtr = Some(testUtrString)
     ) {
 
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq(testClaimEnrolmentInformation))
@@ -302,7 +305,7 @@ class ClaimEnrolmentControllerSpec extends SpecBase {
     "must return a Bad Request and errors when invalid data is submitted" in new Setup(
       requestUtr = Some(testUtrString)
     ) {
-      when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+      when(mockRegistrationService.getBusinessWithUtr(eqTo(emptyUserAnswers), eqTo(testUtrString))(any()))
         .thenReturn(Future.successful(Right(businessTestBusiness)))
       when(mockClaimEnrolmentInformationProvider.claimEnrolmentInformation).thenReturn(
         Some(Seq(testClaimEnrolmentInformation))

@@ -19,7 +19,7 @@ package utils
 import base.SpecBase
 import config.FrontendAppConfig
 import models.countries.*
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.when
 import org.scalatest.Inspectors.forAll
 import play.api.Environment
@@ -53,7 +53,7 @@ class CountryListFactorySpec extends SpecBase {
       when(conf.countryCodeJson).thenReturn("countries.json")
 
       val is = new ByteArrayInputStream(countries.toString.getBytes)
-      when(env.resourceAsStream(any())).thenReturn(Some(is))
+      when(env.resourceAsStream(eqTo("countries.json"))).thenReturn(Some(is))
 
       val factory = sut(env, conf)
 
@@ -82,7 +82,7 @@ class CountryListFactorySpec extends SpecBase {
       when(conf.countryCodeJson).thenReturn("countries.json")
 
       val is = new ByteArrayInputStream(countries.toString.getBytes)
-      when(env.resourceAsStream(any())).thenReturn(Some(is))
+      when(env.resourceAsStream(eqTo("countries.json"))).thenReturn(Some(is))
 
       val factory = sut(env, conf)
 
@@ -94,7 +94,7 @@ class CountryListFactorySpec extends SpecBase {
       val env: Environment        = mock[Environment]
 
       when(conf.countryCodeJson).thenReturn("doesntmatter.json")
-      when(env.resourceAsStream(any())).thenReturn(None)
+      when(env.resourceAsStream(eqTo("doesntmatter.json"))).thenReturn(None)
 
       val factory = sut(env, conf)
 
@@ -110,7 +110,7 @@ class CountryListFactorySpec extends SpecBase {
       when(conf.countryCodeJson).thenReturn("countries.json")
 
       val is = new ByteArrayInputStream(countries.toString.getBytes)
-      when(env.resourceAsStream(any())).thenReturn(Some(is))
+      when(env.resourceAsStream(eqTo("countries.json"))).thenReturn(Some(is))
 
       val factory = sut(env, conf)
 

@@ -21,7 +21,7 @@ import cats.data.EitherT
 import controllers.routes
 import models.error.ApiError
 import models.{DataRequestWithSubscriptionId, IdentifierRequestWithSubscriptionId}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{reset, times, verify, when}
 import play.api.http.Status.SEE_OTHER
 import play.api.mvc.{AnyContentAsEmpty, Result}
@@ -57,7 +57,7 @@ class ChangeDetailsDataRequiredActionSpec extends SpecBase {
     "must redirect to the Journey Recovery when User Answers is None" in {
       val harness = new Harness(mockSessionRepository, mockSubscriptionService)
 
-      when(mockSessionRepository.get(any())).thenReturn(Future.successful(None))
+      when(mockSessionRepository.get(eqTo(testInternalId))).thenReturn(Future.successful(None))
 
       val result =
         harness
@@ -82,7 +82,7 @@ class ChangeDetailsDataRequiredActionSpec extends SpecBase {
           Some(testIndividualDisplaySubscriptionResponse(hasPhone = true))
         )
 
-      when(mockSessionRepository.get(any())).thenReturn(
+      when(mockSessionRepository.get(eqTo(testInternalId))).thenReturn(
         Future.successful(
           Some(userAnswersWithDisplaySubscriptionResponse)
         )
@@ -114,13 +114,13 @@ class ChangeDetailsDataRequiredActionSpec extends SpecBase {
           Some(testIndividualDisplaySubscriptionResponse(hasPhone = true))
         )
 
-      when(mockSessionRepository.get(any())).thenReturn(
+      when(mockSessionRepository.get(eqTo(testInternalId))).thenReturn(
         Future.successful(
           Some(emptyUserAnswers)
         )
       )
 
-      when(mockSubscriptionService.displaySubscription(any())(any(), any())).thenReturn(
+      when(mockSubscriptionService.displaySubscription(eqTo(testSubscriptionId))(any(), any())).thenReturn(
         EitherT.rightT[Future, ApiError](testIndividualDisplaySubscriptionResponse(hasPhone = true))
       )
 
@@ -140,7 +140,7 @@ class ChangeDetailsDataRequiredActionSpec extends SpecBase {
         userAnswers = userAnswersWithDisplaySubscriptionResponse
       )
 
-      verify(mockSubscriptionService, times(1)).displaySubscription(any())(any(), any())
+      verify(mockSubscriptionService, times(1)).displaySubscription(eqTo(testSubscriptionId))(any(), any())
     }
   }
 

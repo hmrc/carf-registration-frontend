@@ -20,6 +20,8 @@ import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
 import models.JourneyType.*
 import models.UserAnswers
+import pages.changeContactDetails.{ChangeDetailsIndividualEmailPage, ChangeDetailsOrgFirstEmailPage}
+import pages.organisation.OrganisationSecondContactEmailPage
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -73,8 +75,10 @@ class EmailService @Inject() (
         }
     }
 
-  def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers)(implicit hc: HeaderCarrier): Future[Unit] =
-    getContacts(userAnswers) match {
+  def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers, isIndividual: Boolean)(implicit
+      hc: HeaderCarrier
+  ): Future[Unit] =
+    getContacts(userAnswers, isIndividual) match {
       case Some(contacts) =>
         val carfId         = userAnswers.subscriptionId.get.value
         val isOrganisation =
@@ -114,21 +118,22 @@ class EmailService @Inject() (
         )
     }
 
-  private def getContacts(userAnswers: UserAnswers): Option[List[ContactEmailInfo]] = {
-    val firstContactEmailInfo = for {
-      primaryContact <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
-      firstName      <- primaryContact.contactName
-      firstEmail      = primaryContact.email
-    } yield ContactEmailInfo(firstName, firstEmail)
+  private def getContacts(userAnswers: UserAnswers, isIndividual: Boolean): Option[List[ContactEmailInfo]] = {
+    val primaryContactEmailInfo = for {
+      primaryContact              <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
+      primaryContactName          <- primaryContact.contactName
+      primaryContactUpToDateEmail <- if (isIndividual) userAnswers.get(ChangeDetailsIndividualEmailPage)
+                                     else userAnswers.get(ChangeDetailsOrgFirstEmailPage)
+    } yield ContactEmailInfo(primaryContactName, primaryContactUpToDateEmail)
 
-    val secondContactEmailInfo = for {
-      secondaryContact <-
+    val secondaryContactEmailInfo = for {
+      secondaryContact           <-
         userAnswers.displaySubscriptionResponse.flatMap(_.success.carfSubscriptionDetails.secondaryContact)
-      secondaryName    <- secondaryContact.contactName
-      secondaryEmail    = secondaryContact.email
-    } yield ContactEmailInfo(secondaryName, secondaryEmail)
+      secondContactName          <- secondaryContact.contactName
+      secondContactUpToDateEmail <- if (isIndividual) None else userAnswers.get(OrganisationSecondContactEmailPage)
+    } yield ContactEmailInfo(secondContactName, secondContactUpToDateEmail)
 
-    Some(List(firstContactEmailInfo, secondContactEmailInfo).flatten).filter(_.nonEmpty)
+    Some(List(primaryContactEmailInfo, secondaryContactEmailInfo).flatten).filter(_.nonEmpty)
   }
 
   private def userBusinessName(userAnswers: UserAnswers): Option[String] = {

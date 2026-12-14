@@ -23,6 +23,7 @@ import models.JourneyType.*
 import org.mockito.Mockito.{never, reset, times, verify, when}
 import org.mockito.ArgumentMatchers.{any, eq as meq}
 import pages.changeContactDetails.*
+import pages.organisation.OrganisationSecondContactEmailPage
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -245,6 +246,7 @@ class EmailServiceSpec extends SpecBase {
               subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
             )
+            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
 
           val expectedParams = Map(
             "contactName"      -> "Bobby",
@@ -261,7 +263,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -279,6 +281,7 @@ class EmailServiceSpec extends SpecBase {
               subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testDisplaySubscriptionResponseWithoutBusinessName)
             )
+            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
 
           val expectedParams = Map(
             "contactName"    -> "Bobby",
@@ -294,7 +297,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -313,6 +316,8 @@ class EmailServiceSpec extends SpecBase {
               displaySubscriptionResponse =
                 Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
             )
+            .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+            .withPage(OrganisationSecondContactEmailPage, testEmailAlt)
 
           val expectedParams1 = Map(
             "contactName"      -> "Bobby",
@@ -344,7 +349,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -374,6 +379,7 @@ class EmailServiceSpec extends SpecBase {
               subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
             )
+            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
 
           val expectedParams = Map(
             "contactName"      -> "Timmy Timothy",
@@ -390,7 +396,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = true)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -425,7 +431,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = true)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -460,7 +466,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = true)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -474,7 +480,7 @@ class EmailServiceSpec extends SpecBase {
       }
 
       "must handle empty contact list without sending emails" in {
-        val result = service.sendContactDetailsUpdatedEmails(emptyUserAnswers)
+        val result = service.sendContactDetailsUpdatedEmails(emptyUserAnswers, isIndividual = true)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, never()).sendEmail(
@@ -492,6 +498,8 @@ class EmailServiceSpec extends SpecBase {
             subscriptionId = Some(testSubscriptionId),
             displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
           )
+          .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+          .withPage(OrganisationSecondContactEmailPage, testEmailAlt)
 
         when(
           mockEmailConnector.sendEmail(meq(testEmail), any(), any())(any(), any())
@@ -501,8 +509,7 @@ class EmailServiceSpec extends SpecBase {
           mockEmailConnector.sendEmail(meq(testEmailAlt), any(), any())(any(), any())
         ).thenReturn(Future.successful(EmailNotSent))
 
-        val result =
-          service.sendContactDetailsUpdatedEmails(userAnswers)
+        val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(2)).sendEmail(any(), any(), any())(any(), any())

@@ -22,7 +22,7 @@ import forms.organisation.YourUniqueTaxpayerReferenceFormProvider
 import models.RegistrationType.*
 import models.{NormalMode, UniqueTaxpayerReference, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.RegistrationTypePage
@@ -203,13 +203,15 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
         .success
         .value
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val utr: UniqueTaxpayerReference = UniqueTaxpayerReference("1234567890")
+
+      val expectedUserAnswers = userAnswers.set(UniqueTaxpayerReferenceInUserAnswers, utr).success.value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(bind[Navigator].toInstance(new FakeNavigator(onwardRoute)))
         .build()
-
-      val utr: UniqueTaxpayerReference = UniqueTaxpayerReference("1234567890")
 
       running(application) {
         val request =
@@ -220,7 +222,7 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
-        verify(mockSessionRepository, times(1)).set(any())
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedUserAnswers))
       }
     }
 

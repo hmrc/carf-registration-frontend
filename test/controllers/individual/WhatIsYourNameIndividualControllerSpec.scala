@@ -21,7 +21,7 @@ import controllers.routes
 import forms.individual.WhatIsYourNameIndividualFormProvider
 import models.{Name, NormalMode, SafeId, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{argThat, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import pages.individual.WhatIsYourNameIndividualPage
 import play.api.data.Form
@@ -97,7 +97,10 @@ class WhatIsYourNameIndividualControllerSpec extends SpecBase {
 
       "must redirect to the next page when valid data is submitted" in {
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedAnswers =
+          emptyUserAnswers.withPage(WhatIsYourNameIndividualPage, Name("firstName timmy", "lastName timmerson"))
+
+        when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -173,7 +176,8 @@ class WhatIsYourNameIndividualControllerSpec extends SpecBase {
   "Change Mode" - {
     "must redirect to the next page and clear match flag if changed" in {
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(argThat(ua => !ua.hasValidMatch && ua.safeId.isEmpty))) thenReturn
+        Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers =
@@ -206,7 +210,8 @@ class WhatIsYourNameIndividualControllerSpec extends SpecBase {
 
     "must redirect to the next page and not clear match flag if not changed" in {
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(argThat(ua => ua.hasValidMatch && ua.safeId.isDefined))) thenReturn
+        Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers =

@@ -21,7 +21,7 @@ import controllers.{changeContactDetails, routes}
 import forms.individual.IndividualEmailFormProvider
 import models.{NormalMode, ProvideMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import pages.changeContactDetails.ChangeDetailsIndividualEmailPage
 import play.api.data.Form
@@ -92,7 +92,9 @@ class ChangeIndividualEmailControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted in NormalMode" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualEmailPage, validEmailAddress).success.value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
           .overrides(
@@ -112,7 +114,9 @@ class ChangeIndividualEmailControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted in ProvideMode" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualEmailPage, validEmailAddress).success.value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
           .overrides(

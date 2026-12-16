@@ -20,7 +20,7 @@ import base.SpecBase
 import forms.organisation.FirstContactPhoneFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import pages.organisation.{FirstContactNamePage, FirstContactPhonePage}
 import play.api.data.Form
@@ -83,7 +83,9 @@ class FirstContactPhoneControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = userAnswersWithName.set(FirstContactPhonePage, true).success.value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswersWithName))

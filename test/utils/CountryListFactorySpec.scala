@@ -19,7 +19,7 @@ package utils
 import base.SpecBase
 import config.FrontendAppConfig
 import models.countries.*
-import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import org.scalatest.Inspectors.forAll
 import play.api.Environment

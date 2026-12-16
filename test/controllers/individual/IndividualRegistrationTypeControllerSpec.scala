@@ -22,7 +22,7 @@ import forms.individual.IndividualRegistrationTypeFormProvider
 import models.IndividualRegistrationType.{IndividualNotConnectedToABusiness, IndividualSoleTrader}
 import models.{IndividualRegistrationType, NormalMode, RegistrationType, SafeId, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{reset, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.RegistrationTypePage
@@ -103,11 +103,11 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
     "must redirect to the next page when valid data is submitted" - {
       "when the answer has not changed" - {
         "when match flag is true and safeId has been set" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.SoleTrader)
+
+          when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Individual)
@@ -128,9 +128,9 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
         }
 
         "when match flag is false and safeId has not been set" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.Individual)
+
+          when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Individual)
@@ -153,7 +153,9 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
 
       "when the answer has changed" - {
         "when RegistrationTypePage was not previously populated" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+          val expectedAnswers = emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.SoleTrader)
+
+          when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(emptyUserAnswers), affinityGroup = Individual)
@@ -169,15 +171,11 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
             status(result)                 mustEqual SEE_OTHER
             redirectLocation(result).value mustEqual onwardRoute.url
 
-            verify(mockSessionRepository, times(1)).set(
-              eqTo(emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.SoleTrader))
-            )
+            verify(mockSessionRepository, times(1)).set(eqTo(expectedAnswers))
           }
         }
 
         "when RegistrationType changes from SoleTrader to Individual, does not clear match flag and safeId" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.SoleTrader)
@@ -185,6 +183,8 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
           val expectedSetUserAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.Individual)
+
+          when(mockSessionRepository.set(eqTo(expectedSetUserAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Individual)
@@ -205,8 +205,6 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
         }
 
         "when RegistrationType changes from Individual to SoleTrader, does not clear match flag and safeId" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.Individual)
@@ -214,6 +212,8 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
           val expectedSetUserAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.SoleTrader)
+
+          when(mockSessionRepository.set(eqTo(expectedSetUserAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Individual)
@@ -234,13 +234,13 @@ class IndividualRegistrationTypeControllerSpec extends SpecBase with MockitoSuga
         }
 
         "when RegistrationType changes from LimitedCompany to SoleTrader, clears match flag and safeId" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.LimitedCompany)
 
           val expectedSetUserAnswers = emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.SoleTrader)
+
+          when(mockSessionRepository.set(eqTo(expectedSetUserAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Individual)

@@ -20,7 +20,7 @@ import base.SpecBase
 import forms.individualWithoutId.IndWithoutIdDateOfBirthFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import pages.individualWithoutId.IndWithoutIdDateOfBirthPage
 import play.api.inject.bind
@@ -80,7 +80,9 @@ class IndWithoutIdDateOfBirthControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedAnswers = emptyUserAnswers.set(IndWithoutIdDateOfBirthPage, validAnswer).success.value
+      when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
+
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
           .overrides(

@@ -18,8 +18,9 @@ package controllers.individual
 
 import base.SpecBase
 import models.JourneyType.IndWithUtr
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
+import pages.SubmissionSucceededPage
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import views.html.individual.IndividualAlreadyRegisteredView
@@ -35,9 +36,12 @@ class IndividualAlreadyRegisteredControllerSpec extends SpecBase {
   "IndividualAlreadyRegistered Controller" - {
 
     "must return OK and the correct view for a GET" in {
+      val userAnswers         = emptyUserAnswers.copy(journeyType = Some(IndWithUtr))
+      val expectedUserAnswers = userAnswers.set(SubmissionSucceededPage, true).success.value
+
       val application =
-        applicationBuilder(userAnswers = Some(emptyUserAnswers.copy(journeyType = Some(IndWithUtr)))).build()
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        applicationBuilder(userAnswers = Some(userAnswers)).build()
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       running(application) {
         val request =
           FakeRequest(GET, controllers.individual.routes.IndividualAlreadyRegisteredController.onPageLoad().url)

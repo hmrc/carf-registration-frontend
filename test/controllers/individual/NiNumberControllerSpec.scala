@@ -22,7 +22,7 @@ import forms.individual.NiNumberFormProvider
 import models.JourneyType.IndWithNino
 import models.{ChangeMode, NormalMode, SafeId, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{argThat, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.individual.NiNumberPage
@@ -87,7 +87,10 @@ class NiNumberControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to the next page and set journey type when valid data is submitted" in {
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedAnswers =
+          emptyUserAnswers.copy(journeyType = Some(IndWithNino)).set(NiNumberPage, "BA123456A").success.value
+
+        when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -105,7 +108,7 @@ class NiNumberControllerSpec extends SpecBase with MockitoSugar {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual onwardRoute.url
-          verify(mockSessionRepository).set(argThat(ua => ua.journeyType.contains(IndWithNino)))
+          verify(mockSessionRepository).set(eqTo(expectedAnswers))
         }
       }
 
@@ -163,7 +166,11 @@ class NiNumberControllerSpec extends SpecBase with MockitoSugar {
     "Change Mode" - {
       "must redirect to the next page and clear match flag if changed" in {
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        when(
+          mockSessionRepository.set(
+            argThat(ua => ua.journeyType.contains(IndWithNino) && !ua.hasValidMatch && ua.safeId.isEmpty)
+          )
+        ) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers =
@@ -197,7 +204,11 @@ class NiNumberControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to the next page and not clear match flag if not changed" in {
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        when(
+          mockSessionRepository.set(
+            argThat(ua => ua.journeyType.contains(IndWithNino) && ua.hasValidMatch && ua.safeId.isDefined)
+          )
+        ) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers =

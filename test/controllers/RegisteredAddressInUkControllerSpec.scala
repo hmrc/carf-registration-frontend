@@ -20,7 +20,7 @@ import base.SpecBase
 import forms.RegisteredAddressInUkFormProvider
 import models.{ChangeMode, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{verify, when}
 import pages.RegisteredAddressInUkPage
 import play.api.data.Form
@@ -83,7 +83,9 @@ class RegisteredAddressInUkControllerSpec extends SpecBase {
 
     "must redirect to the next page when valid data is submitted" in {
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.set(RegisteredAddressInUkPage, true).success.value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers), affinityGroup = Organisation)
@@ -101,8 +103,7 @@ class RegisteredAddressInUkControllerSpec extends SpecBase {
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
-        verify(mockSessionRepository).set(any[UserAnswers])
-
+        verify(mockSessionRepository).set(eqTo(expectedUserAnswers))
       }
     }
 

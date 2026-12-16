@@ -23,7 +23,7 @@ import models.error.ApiError
 import models.error.ApiError.InternalServerError
 import models.responses.DisplaySubscriptionResponse
 import models.{UniqueTaxpayerReference, UserAnswers}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import pages.PasscodePage
 import pages.changeContactDetails.{ChangeDetailsIndividualEmailPage, ChangeDetailsIndividualPhoneNumberPage, ChangeDetailsOrgFirstNamePage, ChangeDetailsOrgSecondPhoneNumberPage}
@@ -83,7 +83,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
           .thenReturn(EitherT.rightT[Future, ApiError](testIndividualDisplaySubscriptionResponse(hasPhone = false)))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(mockSessionRepository.get(any()))
+        when(mockSessionRepository.get(eqTo(userAnswersId)))
           .thenReturn(Future.successful(Some(emptyUserAnswers.withPage(PasscodePage, "TestPasscode"))))
 
         val request = FakeRequest(GET, routes.ChangeContactDetailsIndexController.onPageLoad().url)
@@ -113,7 +113,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
           .thenReturn(EitherT.rightT[Future, ApiError](testIndividualDisplaySubscriptionResponse(hasPhone = false)))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
+        when(mockSessionRepository.get(eqTo(userAnswersId))).thenReturn(Future.successful(Some(emptyUserAnswers)))
 
         val request = FakeRequest(GET, routes.ChangeContactDetailsIndexController.onPageLoad().url)
 
@@ -142,7 +142,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
           .thenReturn(EitherT.rightT[Future, ApiError](testIndividualDisplaySubscriptionResponse(hasPhone = false)))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(mockSessionRepository.get(any())).thenReturn(Future.successful(None))
+        when(mockSessionRepository.get(eqTo(userAnswersId))).thenReturn(Future.successful(None))
 
         val request = FakeRequest(GET, routes.ChangeContactDetailsIndexController.onPageLoad().url)
 
@@ -199,7 +199,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
           .thenReturn(EitherT.rightT[Future, ApiError](testOrganisationDisplaySubscriptionResponseWithNoPhone))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(mockSessionRepository.get(any()))
+        when(mockSessionRepository.get(eqTo(userAnswersId)))
           .thenReturn(Future.successful(Some(emptyUserAnswers.withPage(PasscodePage, "TestPasscode"))))
 
         val request = FakeRequest(GET, routes.ChangeContactDetailsIndexController.onPageLoad().url)
@@ -226,7 +226,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
           .thenReturn(EitherT.rightT[Future, ApiError](testOrganisationDisplaySubscriptionResponseWithNoPhone))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
+        when(mockSessionRepository.get(eqTo(userAnswersId))).thenReturn(Future.successful(Some(emptyUserAnswers)))
 
         val request = FakeRequest(GET, routes.ChangeContactDetailsIndexController.onPageLoad().url)
 
@@ -252,7 +252,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
           .thenReturn(EitherT.rightT[Future, ApiError](testOrganisationDisplaySubscriptionResponseWithNoPhone))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(mockSessionRepository.get(any())).thenReturn(Future.successful(None))
+        when(mockSessionRepository.get(eqTo(userAnswersId))).thenReturn(Future.successful(None))
 
         val request = FakeRequest(GET, routes.ChangeContactDetailsIndexController.onPageLoad().url)
 
@@ -296,7 +296,7 @@ class ChangeContactDetailsIndexControllerSpec extends SpecBase {
 
       "must set user answers with all page info and redirect successfully when secondary phone is none" in new Setup {
         when(mockSubscriptionService.displaySubscription(any())(any(), any()))
-          .thenReturn(EitherT.rightT[Future, ApiError](testOrgDisplaySubscriptionResponseWithSecondaryNoPhone).copy())
+          .thenReturn(EitherT.rightT[Future, ApiError](testOrgDisplaySubscriptionResponseWithSecondaryNoPhone))
 
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 

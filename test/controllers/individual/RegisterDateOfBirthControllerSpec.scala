@@ -69,6 +69,7 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
 
   private lazy val registerDateOfBirthRoute =
     controllers.individual.routes.RegisterDateOfBirthController.onPageLoad(NormalMode).url
+    
   override val emptyUserAnswers             = UserAnswers(userAnswersId)
 
   private def buildGetRequest: FakeRequest[AnyContentAsEmpty.type] =

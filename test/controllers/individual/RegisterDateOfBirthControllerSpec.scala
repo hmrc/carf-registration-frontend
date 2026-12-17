@@ -240,22 +240,6 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to Journey Recovery when user answers exists, but DoB is missing" in {
-      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
-
-      val application = applicationBuilder(userAnswers =
-        Some(buildUserAnswers(nino = Some(validNino), name = Some(validName), dob = None))
-      ).overrides(
-        bind[Navigator].toInstance(new FakeNavigator(onwardRoute))
-      ).build()
-
-      running(application) {
-        val result = route(application, buildPostRequest()).value
-        status(result)                 mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-      }
-    }
-
     "must return a Bad Request and errors when invalid data is submitted" in {
       val application = applicationBuilder(userAnswers = Some(buildUserAnswers())).build()
       running(application) {

@@ -66,7 +66,7 @@ class NiNumberControllerSpec extends SpecBase with MockitoSugar {
 
       "must populate the view correctly on a GET when the question has previously been answered" in {
 
-        val userAnswers = UserAnswers(userAnswersId).set(NiNumberPage, "BA123456A").success.value
+        val userAnswers = UserAnswers(userAnswersId).withPage(NiNumberPage, "BA123456A")
 
         val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -88,7 +88,7 @@ class NiNumberControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to the next page and set journey type when valid data is submitted" in {
 
         val expectedAnswers =
-          emptyUserAnswers.copy(journeyType = Some(IndWithNino)).set(NiNumberPage, "BA123456A").success.value
+          emptyUserAnswers.copy(journeyType = Some(IndWithNino)).withPage(NiNumberPage, "BA123456A")
 
         when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 

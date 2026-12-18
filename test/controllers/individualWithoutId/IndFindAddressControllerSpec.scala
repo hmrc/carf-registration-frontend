@@ -74,8 +74,8 @@ class IndFindAddressControllerSpec extends SpecBase {
     }
 
     "must return OK and remove IndWithoutIdAddressPagePrePop from ua when performing a GET" in {
-      val userAnswers         = emptyUserAnswers.set(IndWithoutIdAddressPagePrePop, testAddressUk).success.value
-      val expectedUserAnswers = userAnswers.remove(IndWithoutIdAddressPagePrePop).success.value
+      val userAnswers         = emptyUserAnswers.withPage(IndWithoutIdAddressPagePrePop, testAddressUk)
+      val expectedUserAnswers = userAnswers.withoutPage(IndWithoutIdAddressPagePrePop)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 

@@ -63,7 +63,7 @@ class IndividualHavePhoneControllerSpec extends SpecBase {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
-      val userAnswers = UserAnswers(userAnswersId).set(IndividualHavePhonePage, true).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(IndividualHavePhonePage, true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -80,7 +80,7 @@ class IndividualHavePhoneControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(IndividualHavePhonePage, true).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(IndividualHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

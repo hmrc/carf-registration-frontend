@@ -52,7 +52,7 @@ class HaveNiNumberControllerSpec extends SpecBase {
     }
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
-      val userAnswers = UserAnswers(userAnswersId).set(HaveNiNumberPage, true).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(HaveNiNumberPage, true)
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       running(application) {
         val request = FakeRequest(GET, haveNiNumberRoute)
@@ -64,7 +64,7 @@ class HaveNiNumberControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(HaveNiNumberPage, true).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(HaveNiNumberPage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       val application =

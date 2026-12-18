@@ -62,7 +62,7 @@ class FirstContactNameControllerSpec extends SpecBase {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
-      val userAnswers = UserAnswers(userAnswersId).set(FirstContactNamePage, "answer").success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(FirstContactNamePage, "answer")
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -79,7 +79,7 @@ class FirstContactNameControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(FirstContactNamePage, "answer").success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(FirstContactNamePage, "answer")
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

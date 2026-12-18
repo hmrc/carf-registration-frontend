@@ -62,7 +62,7 @@ class IndividualPhoneNumberControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
-      val userAnswers = UserAnswers(userAnswersId).set(IndividualPhoneNumberPage, validAnswer).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(IndividualPhoneNumberPage, validAnswer)
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
       running(application) {
@@ -80,7 +80,7 @@ class IndividualPhoneNumberControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedAnswers = emptyUserAnswers.set(IndividualPhoneNumberPage, validAnswer).success.value
+      val expectedAnswers = emptyUserAnswers.withPage(IndividualPhoneNumberPage, validAnswer)
       when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
       val application =

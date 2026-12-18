@@ -62,7 +62,7 @@ class TradingNameControllerSpec extends SpecBase {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
-      val userAnswers = UserAnswers(userAnswersId).set(TradingNamePage, "answer").success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(TradingNamePage, "answer")
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -79,7 +79,7 @@ class TradingNameControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(TradingNamePage, "answer").success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(TradingNamePage, "answer")
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

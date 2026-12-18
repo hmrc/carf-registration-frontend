@@ -62,7 +62,7 @@ class ChangeOrgFirstContactNameControllerSpec extends SpecBase {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
-      val userAnswers = UserAnswers(userAnswersId).set(ChangeDetailsOrgFirstNamePage, "answer").success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(ChangeDetailsOrgFirstNamePage, "answer")
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
       running(application) {
@@ -78,7 +78,7 @@ class ChangeOrgFirstContactNameControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsOrgFirstNamePage, "answer").success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsOrgFirstNamePage, "answer")
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

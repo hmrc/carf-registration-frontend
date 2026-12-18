@@ -75,7 +75,7 @@ class ChangeIndividualEmailControllerSpec extends SpecBase {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
       val userAnswers =
-        UserAnswers(userAnswersId).set(ChangeDetailsIndividualEmailPage, validEmailAddress).success.value
+        UserAnswers(userAnswersId).withPage(ChangeDetailsIndividualEmailPage, validEmailAddress)
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
       running(application) {
@@ -92,7 +92,7 @@ class ChangeIndividualEmailControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted in NormalMode" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualEmailPage, validEmailAddress).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualEmailPage, validEmailAddress)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       val application =
@@ -114,7 +114,7 @@ class ChangeIndividualEmailControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted in ProvideMode" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualEmailPage, validEmailAddress).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualEmailPage, validEmailAddress)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       val application =

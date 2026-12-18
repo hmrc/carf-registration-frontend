@@ -90,7 +90,7 @@ class ChangeOrgFirstContactEmailControllerSpec extends SpecBase with MockitoSuga
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsOrgFirstEmailPage, exampleEmail).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsOrgFirstEmailPage, exampleEmail)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -156,9 +156,7 @@ class ChangeOrgFirstContactEmailControllerSpec extends SpecBase with MockitoSuga
     "must redirect to Contact Details Missing for a GET if no first contact name is found" in {
 
       val userAnswers = UserAnswers(userAnswersId)
-        .set(ChangeDetailsOrgFirstEmailPage, "test@example.com")
-        .success
-        .value
+        .withPage(ChangeDetailsOrgFirstEmailPage, "test@example.com")
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 

@@ -67,7 +67,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
-      val userAnswers = UserAnswers(userAnswersId).set(HaveUTRPage, true).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(HaveUTRPage, true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -84,7 +84,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = emptyUserAnswers.set(HaveUTRPage, true).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(HaveUTRPage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -109,7 +109,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
     "when in change mode" - {
       "must redirect to enter your utr page change mode when answer is true" in {
-        val expectedUserAnswers = emptyUserAnswers.set(HaveUTRPage, true).success.value
+        val expectedUserAnswers = emptyUserAnswers.withPage(HaveUTRPage, true)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -135,7 +135,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
               .withPage(RegistrationTypePage, SoleTrader)
               .withPage(HaveUTRPage, existingAnswer)
 
-            val expectedUserAnswers = ua.set(HaveUTRPage, false).success.value
+            val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
 
             when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -160,7 +160,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
             .withPage(RegistrationTypePage, LimitedCompany)
             .withPage(HaveUTRPage, true)
 
-          val expectedUserAnswers = ua.set(HaveUTRPage, false).success.value
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
 
           when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -186,7 +186,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
             .withPage(RegistrationTypePage, SoleTrader)
             .withPage(HaveUTRPage, false)
 
-          val expectedUserAnswers = ua.set(HaveUTRPage, false).success.value
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
 
           when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -212,7 +212,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
             .withPage(HaveUTRPage, false)
             .withPage(OrgWithoutIdBusinessNamePage, "Timmy Ltd")
 
-          val expectedUserAnswers = ua.set(HaveUTRPage, false).success.value
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
 
           when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -237,7 +237,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
             .withPage(RegistrationTypePage, LimitedCompany)
             .withPage(HaveUTRPage, false)
 
-          val expectedUserAnswers = ua.set(HaveUTRPage, false).success.value
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
 
           when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

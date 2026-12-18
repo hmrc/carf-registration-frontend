@@ -43,7 +43,7 @@ class FirstContactPhoneNumberControllerSpec extends SpecBase {
   lazy val firstContactPhoneNumberRoute: String =
     controllers.organisation.routes.FirstContactPhoneNumberController.onPageLoad(NormalMode).url
 
-  val userAnswersWithName: UserAnswers = emptyUserAnswers.set(FirstContactNamePage, "Timothy").success.value
+  val userAnswersWithName: UserAnswers = emptyUserAnswers.withPage(FirstContactNamePage, "Timothy")
 
   "FirstContactPhoneNumber Controller" - {
 
@@ -66,12 +66,8 @@ class FirstContactPhoneNumberControllerSpec extends SpecBase {
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
       val prePopulatedUserAnswers = UserAnswers(userAnswersId)
-        .set(FirstContactNamePage, "Jimothy")
-        .success
-        .value
-        .set(FirstContactPhoneNumberPage, "12345")
-        .success
-        .value
+        .withPage(FirstContactNamePage, "Jimothy")
+        .withPage(FirstContactPhoneNumberPage, "12345")
 
       val application = applicationBuilder(userAnswers = Some(prePopulatedUserAnswers)).build()
 
@@ -91,7 +87,7 @@ class FirstContactPhoneNumberControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedUserAnswers = userAnswersWithName.set(FirstContactPhoneNumberPage, "07123456789").success.value
+      val expectedUserAnswers = userAnswersWithName.withPage(FirstContactPhoneNumberPage, "07123456789")
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

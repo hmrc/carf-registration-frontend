@@ -84,9 +84,7 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
       val userAnswers = UserAnswers(userAnswersId)
-        .set(ChangeDetailsIndividualHavePhonePage, true)
-        .success
-        .value
+        .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -108,11 +106,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     "must redirect to the next page when valid data is submitted" - {
       "when changing from Yes -> Yes, redirect via navigator in NormalMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, true)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
-        val expectedUserAnswers = userAnswers.set(ChangeDetailsIndividualHavePhonePage, true).success.value
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -138,11 +134,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from Yes -> Yes, redirect via navigator in ProvideMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, true)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
-        val expectedUserAnswers = userAnswers.set(ChangeDetailsIndividualHavePhonePage, true).success.value
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -168,17 +162,11 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from Yes -> No, redirect via navigator" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, true)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
         val expectedUserAnswers = userAnswers
-          .remove(ChangeDetailsIndividualPhoneNumberPage)
-          .success
-          .value
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withoutPage(ChangeDetailsIndividualPhoneNumberPage)
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -205,11 +193,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from No -> No, redirect via navigator" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
-        val expectedUserAnswers = userAnswers.set(ChangeDetailsIndividualHavePhonePage, false).success.value
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, false)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -236,11 +222,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from No -> Yes, redirect to ChangeDetailsIndividualPhoneNumberPage in NormalMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
-        val expectedUserAnswers = userAnswers.set(ChangeDetailsIndividualHavePhonePage, true).success.value
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -270,11 +254,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from No -> Yes, redirect to ChangeDetailsIndividualPhoneNumberPage in ProvideMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
-        val expectedUserAnswers = userAnswers.set(ChangeDetailsIndividualHavePhonePage, true).success.value
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
 
         when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -304,7 +286,7 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     }
 
     "when old value is empty in ProvideMode and user selects Yes, redirect to phone number page in ProvideMode" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualHavePhonePage, true).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -333,7 +315,7 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     }
 
     "when old value is None in ProvideMode and user selects No, redirect to details page" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualHavePhonePage, false).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualHavePhonePage, false)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -358,7 +340,7 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     }
 
     "when old value is None in ProvideMode and user selects Yes, redirect to ChangeDetailsIndividualPhoneNumberPage in ProvideMode" in {
-      val expectedUserAnswers = emptyUserAnswers.set(ChangeDetailsIndividualHavePhonePage, true).success.value
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

@@ -89,7 +89,7 @@ class ChangeOrgFirstContactHavePhoneControllerSpec extends SpecBase with Mockito
 
     "must redirect according to the navigator when the existing value is yes and the new value is yes" in {
       val userAnswers         = emptyUserAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, true)
-      val expectedUserAnswers = userAnswers.set(ChangeDetailsOrgFirstHavePhonePage, true).success.value
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -114,7 +114,7 @@ class ChangeOrgFirstContactHavePhoneControllerSpec extends SpecBase with Mockito
 
     "must redirect according to the navigator when the existing value is no and the new value is no" in {
       val userAnswers         = emptyUserAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, false)
-      val expectedUserAnswers = userAnswers.set(ChangeDetailsOrgFirstHavePhonePage, false).success.value
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, false)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -140,12 +140,8 @@ class ChangeOrgFirstContactHavePhoneControllerSpec extends SpecBase with Mockito
     "must redirect according to the navigator when the existing value is yes and the new value is no" in {
       val userAnswers         = emptyUserAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, true)
       val expectedUserAnswers = userAnswers
-        .remove(ChangeDetailsOrgFirstPhoneNumberPage)
-        .success
-        .value
-        .set(ChangeDetailsOrgFirstHavePhonePage, false)
-        .success
-        .value
+        .withoutPage(ChangeDetailsOrgFirstPhoneNumberPage)
+        .withPage(ChangeDetailsOrgFirstHavePhonePage, false)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -170,7 +166,7 @@ class ChangeOrgFirstContactHavePhoneControllerSpec extends SpecBase with Mockito
 
     "must redirect to first contact phone number page when the existing value is no and the new value is yes" in {
       val userAnswers         = emptyUserAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, false)
-      val expectedUserAnswers = userAnswers.set(ChangeDetailsOrgFirstHavePhonePage, true).success.value
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgFirstHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

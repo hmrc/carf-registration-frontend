@@ -90,7 +90,7 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
         .withPage(ChangeDetailsOrgSecondHavePhonePage, true)
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
 
-      val expectedUserAnswers = userAnswers.set(ChangeDetailsOrgSecondHavePhonePage, true).success.value
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgSecondHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -117,12 +117,8 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
 
       val expectedUserAnswers = userAnswers
-        .remove(ChangeDetailsOrgSecondPhoneNumberPage)
-        .success
-        .value
-        .set(ChangeDetailsOrgSecondHavePhonePage, false)
-        .success
-        .value
+        .withoutPage(ChangeDetailsOrgSecondPhoneNumberPage)
+        .withPage(ChangeDetailsOrgSecondHavePhonePage, false)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -150,12 +146,8 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
         .withPage(ChangeDetailsOrgSecondPhoneNumberPage, "07777777777")
 
       val expectedUserAnswers = userAnswers
-        .remove(ChangeDetailsOrgSecondPhoneNumberPage)
-        .success
-        .value
-        .set(ChangeDetailsOrgSecondHavePhonePage, false)
-        .success
-        .value
+        .withoutPage(ChangeDetailsOrgSecondPhoneNumberPage)
+        .withPage(ChangeDetailsOrgSecondHavePhonePage, false)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -186,7 +178,7 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
         .withPage(ChangeDetailsOrgSecondHavePhonePage, false)
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
 
-      val expectedUserAnswers = userAnswers.set(ChangeDetailsOrgSecondHavePhonePage, true).success.value
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgSecondHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
@@ -213,7 +205,7 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
       val userAnswers = emptyUserAnswers
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
 
-      val expectedUserAnswers = userAnswers.set(ChangeDetailsOrgSecondHavePhonePage, true).success.value
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgSecondHavePhonePage, true)
 
       when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 

@@ -37,7 +37,7 @@ class IndividualAlreadyRegisteredControllerSpec extends SpecBase {
 
     "must return OK and the correct view for a GET" in {
       val userAnswers         = emptyUserAnswers.copy(journeyType = Some(IndWithUtr))
-      val expectedUserAnswers = userAnswers.set(SubmissionSucceededPage, true).success.value
+      val expectedUserAnswers = userAnswers.withPage(SubmissionSucceededPage, true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers)).build()

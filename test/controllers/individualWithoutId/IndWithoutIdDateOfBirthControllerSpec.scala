@@ -63,7 +63,7 @@ class IndWithoutIdDateOfBirthControllerSpec extends SpecBase {
     }
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
-      val userAnswers = UserAnswers(userAnswersId).set(IndWithoutIdDateOfBirthPage, validAnswer).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(IndWithoutIdDateOfBirthPage, validAnswer)
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       running(application) {
         val form    = formProvider()
@@ -80,7 +80,7 @@ class IndWithoutIdDateOfBirthControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val expectedAnswers = emptyUserAnswers.set(IndWithoutIdDateOfBirthPage, validAnswer).success.value
+      val expectedAnswers = emptyUserAnswers.withPage(IndWithoutIdDateOfBirthPage, validAnswer)
       when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
       val application =

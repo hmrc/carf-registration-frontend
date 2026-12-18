@@ -167,18 +167,80 @@ class CheckYourAnswersHelperSpec extends SpecBase with ScalaCheckPropertyChecks 
       }
     }
 
+    "indWithNinoRegistrationDetailsMaybe" - {
+      "must return a section when RegistrationType is SoleTrader and all questions have been answered correctly" in new TestData {
+        val section: Section          = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswersIndDetailsSoleTrader).get
+        val expectedTitle             = "Registration details"
+        val expectedKeys: Seq[String] = Seq(
+          "What are you registering as?",
+          "Is your registered business address in the UK?",
+          "Do you have a Unique Taxpayer Reference?",
+          "Do you have a National Insurance number?"
+        )
+        compareRowsAndTitleToExpected(expectedTitle, expectedKeys, section)
+      }
+      "must return None when the journey type is not sole trader or individual not connected to a business" in new TestData {
+        private val testUserAnswers  = testUserAnswersIndDetailsSoleTrader.withPage(RegistrationTypePage, LLP)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return None when the 'Do you have a NINO' is false" in new TestData {
+        private val testUserAnswers  = testUserAnswersIndDetailsSoleTrader.withPage(HaveNiNumberPage, false)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return None when the 'Do you have a UTR' is true for a Sole Trader" in new TestData {
+        private val testUserAnswers  = testUserAnswersIndDetailsSoleTrader.withPage(HaveUTRPage, true)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return None when the 'Do you have a UTR' has not been answered for a Sole Trader" in new TestData {
+        private val testUserAnswers  = testUserAnswersIndDetailsSoleTrader.withoutPage(HaveUTRPage)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return None when the 'Is your registered address in the UK' has not been answered for a Sole Trader" in new TestData {
+        private val testUserAnswers  =
+          testUserAnswersIndDetailsSoleTrader.withoutPage(RegisteredAddressInUkPage)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return None when Individual registration type has not been answered for an individual or sole trader" in new TestData {
+        private val testUserAnswers  = testUserAnswersIndDetailsSoleTrader.withoutPage(RegistrationTypePage)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return None when 'Do you have a NINO' page has not been answered for an individual or sole trader" in new TestData {
+        private val testUserAnswers  = testUserAnswersIndDetailsSoleTrader.withoutPage(HaveNiNumberPage)
+        val section: Option[Section] = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswers)
+
+        section mustBe None
+      }
+      "must return a section when RegistrationType is Individual and all questions have been answered correctly" in new TestData {
+        val section: Section          = testHelper.indWithNinoRegistrationDetailsMaybe(testUserAnswersIndDetailsIndividual).get
+        val expectedTitle             = "Registration details"
+        val expectedKeys: Seq[String] = Seq(
+          "What are you registering as?",
+          "Do you have a National Insurance number?"
+        )
+        compareRowsAndTitleToExpected(expectedTitle, expectedKeys, section)
+      }
+    }
+
     "indWithNinoYourDetailsMaybe" - {
       "must return a section when RegistrationType is SoleTrader and all questions have been answered correctly" in new TestData {
         val section: Section          = testHelper.indWithNinoYourDetailsMaybe(testUserAnswersIndDetailsSoleTrader).get
         val expectedTitle             = "Your details"
         val expectedKeys: Seq[String] = Seq(
-          "What are you registering as?",
-          "Is your registered business address in the UK?",
-          "Do you have a Unique Taxpayer Reference?",
-          "Do you have a National Insurance number?",
-          "Your National Insurance number",
-          "Your name",
-          "Your date of birth"
+          "National Insurance number",
+          "Name",
+          "Date of birth"
         )
         compareRowsAndTitleToExpected(expectedTitle, expectedKeys, section)
       }
@@ -248,11 +310,9 @@ class CheckYourAnswersHelperSpec extends SpecBase with ScalaCheckPropertyChecks 
         val section: Section          = testHelper.indWithNinoYourDetailsMaybe(testUserAnswersIndDetailsIndividual).get
         val expectedTitle             = "Your details"
         val expectedKeys: Seq[String] = Seq(
-          "What are you registering as?",
-          "Do you have a National Insurance number?",
-          "Your National Insurance number",
-          "Your name",
-          "Your date of birth"
+          "National Insurance number",
+          "Name",
+          "Date of birth"
         )
         compareRowsAndTitleToExpected(expectedTitle, expectedKeys, section)
       }

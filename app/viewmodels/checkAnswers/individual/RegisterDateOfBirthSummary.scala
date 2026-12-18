@@ -16,10 +16,9 @@
 
 package viewmodels.checkAnswers.individual
 
-import models.{ChangeMode, UserAnswers}
+import models.UserAnswers
 import pages.individual.RegisterDateOfBirthPage
 import play.api.i18n.{Lang, Messages}
-import uk.gov.hmrc.govukfrontend.views.viewmodels.content.HtmlContent
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import utils.DateTimeFormats.dateTimeFormat
 import viewmodels.govuk.summarylist.*
@@ -35,12 +34,7 @@ object RegisterDateOfBirthSummary {
       SummaryListRowViewModel(
         key = "registerDateOfBirth.checkYourAnswersLabel",
         value = ValueViewModel(answer.format(dateTimeFormat())),
-        actions = Seq(
-          ActionItemViewModel(
-            content = HtmlContent(s"""<span aria-hidden='true'>${messages("site.changeDetails")}</span>"""),
-            href = controllers.individual.routes.NiNumberController.onPageLoad(ChangeMode).url
-          ).withVisuallyHiddenText(messages("registerDateOfBirth.change.hidden"))
-        )
+        actions = Seq.empty
       )
     }
 }

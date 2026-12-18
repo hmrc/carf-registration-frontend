@@ -28,13 +28,10 @@ object WhatIsYourNameIndividualSummary {
 
   def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(WhatIsYourNameIndividualPage).map { answer =>
-
-      val value = answer.fullName
-
       SummaryListRowViewModel(
         key = "whatIsYourNameIndividual.checkYourAnswersLabel",
-        value = ValueViewModel(HtmlContent(value)),
+        value = ValueViewModel(HtmlContent(answer.fullName)),
         actions = Seq.empty
-      ).withCssClass("govuk-summary-list__row govuk-summary-list__row--no-actions govuk-summary-list__row--no-border")
+      )
     }
 }

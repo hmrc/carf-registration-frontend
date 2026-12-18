@@ -3,13 +3,14 @@
     If you encounter any issue with Sass compilation using the plugin, please reach out to the PlatUI team.
  */
 
-.text-overflow{
+.text-overflow {
   overflow-wrap: break-word;
 }
 
 .js-visible {
   display: none !important;
 }
+
 .js-enabled .js-visible {
   display: inline-block !important;
 }
@@ -35,4 +36,29 @@
 .govuk-caption {
   overflow-wrap: break-word;
   word-wrap: break-word;
+}
+
+.govuk-summary-card__title-wrapper {
+  padding: 0 !important;
+  border-bottom: none !important;
+  background-color: inherit !important;
+}
+
+.govuk-summary-card__title {
+  font-size: 24px !important;
+  padding-bottom: 20px !important;
+}
+
+.govuk-summary-card__content {
+  padding: 0 !important;
+}
+
+.govuk-summary-card {
+  border-left: none;
+  border-top: none;
+  border-right: none;
+}
+
+.a:link, .govuk-link:link {
+  font-weight: normal;
 }

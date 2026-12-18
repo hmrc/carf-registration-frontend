@@ -114,6 +114,9 @@ class CheckYourAnswersController @Inject() (
   private def secondContactDetailsSectionMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
     helper.getSecondContactDetailsSectionMaybe(userAnswers)
 
+  private def indWithNinoRegistrationDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
+    helper.indWithNinoRegistrationDetailsMaybe(userAnswers)
+
   private def indWithNinoYourDetails(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] =
     helper.indWithNinoYourDetailsMaybe(userAnswers)
 
@@ -136,9 +139,10 @@ class CheckYourAnswersController @Inject() (
         } yield Seq(section1, section2, section3)
       case IndWithNino  =>
         for {
-          section1 <- indWithNinoYourDetails(userAnswers)
-          section2 <- indContactDetails(userAnswers)
-        } yield Seq(section1, section2)
+          section1 <- indWithNinoRegistrationDetails(userAnswers)
+          section2 <- indWithNinoYourDetails(userAnswers)
+          section3 <- indContactDetails(userAnswers)
+        } yield Seq(section1, section2, section3)
       case IndWithUtr   =>
         for {
           section1 <- businessDetailsSectionMaybe(userAnswers)

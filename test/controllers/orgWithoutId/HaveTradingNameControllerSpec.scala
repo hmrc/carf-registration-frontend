@@ -21,7 +21,7 @@ import controllers.routes
 import forms.orgWithoutId.HaveTradingNameFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import pages.orgWithoutId.HaveTradingNamePage
 import play.api.data.Form
@@ -86,7 +86,7 @@ class HaveTradingNameControllerSpec extends SpecBase {
         .success
         .value
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Organisation)

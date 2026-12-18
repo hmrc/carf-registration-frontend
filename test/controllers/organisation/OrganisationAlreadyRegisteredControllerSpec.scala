@@ -19,7 +19,7 @@ package controllers.organisation
 import base.SpecBase
 import models.JourneyType.OrgWithUtr
 import models.UserAnswers
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{verify, when}
 import pages.SubmissionSucceededPage
 import play.api.test.FakeRequest
@@ -37,9 +37,12 @@ class OrganisationAlreadyRegisteredControllerSpec extends SpecBase {
   "OrganisationAlreadyRegistered Controller" - {
 
     "must return OK and the correct view for a GET" in {
+      val userAnswers         = emptyUserAnswers.copy(journeyType = Some(OrgWithUtr))
+      val expectedUserAnswers = userAnswers.withPage(SubmissionSucceededPage, true)
+
       val application =
-        applicationBuilder(userAnswers = Some(emptyUserAnswers.copy(journeyType = Some(OrgWithUtr)))).build()
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        applicationBuilder(userAnswers = Some(userAnswers)).build()
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       running(application) {
         val request =
           FakeRequest(GET, controllers.organisation.routes.OrganisationAlreadyRegisteredController.onPageLoad().url)
@@ -53,7 +56,7 @@ class OrganisationAlreadyRegisteredControllerSpec extends SpecBase {
           request,
           messages(application)
         ).toString
-        verify(mockSessionRepository).set(argThat(_.get(SubmissionSucceededPage).get == true))
+        verify(mockSessionRepository).set(eqTo(expectedUserAnswers))
       }
     }
   }

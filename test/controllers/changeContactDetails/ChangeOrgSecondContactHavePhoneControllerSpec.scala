@@ -21,7 +21,7 @@ import controllers.routes
 import forms.organisation.OrganisationSecondContactHavePhoneFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{argThat, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.changeContactDetails.{ChangeDetailsOrgSecondHavePhonePage, ChangeDetailsOrgSecondNamePage, ChangeDetailsOrgSecondPhoneNumberPage}
@@ -86,11 +86,13 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
     }
 
     "must redirect according to the navigator when the existing value is yes and the new value is yes" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
       val userAnswers = emptyUserAnswers
         .withPage(ChangeDetailsOrgSecondHavePhonePage, true)
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
+
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgSecondHavePhonePage, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers))
@@ -110,11 +112,15 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
     }
 
     "must redirect according to the navigator when the answer is no" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
       val userAnswers = emptyUserAnswers
         .withPage(ChangeDetailsOrgSecondHavePhonePage, true)
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
+
+      val expectedUserAnswers = userAnswers
+        .withoutPage(ChangeDetailsOrgSecondPhoneNumberPage)
+        .withPage(ChangeDetailsOrgSecondHavePhonePage, false)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers))
@@ -134,12 +140,16 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
     }
 
     "must remove second contact phone number when answer is no" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
       val userAnswers = emptyUserAnswers
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
         .withPage(ChangeDetailsOrgSecondHavePhonePage, true)
         .withPage(ChangeDetailsOrgSecondPhoneNumberPage, "07777777777")
+
+      val expectedUserAnswers = userAnswers
+        .withoutPage(ChangeDetailsOrgSecondPhoneNumberPage)
+        .withPage(ChangeDetailsOrgSecondHavePhonePage, false)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers))
@@ -164,11 +174,13 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
     }
 
     "must redirect to second contact phone page when existing value is no and new value is yes" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
       val userAnswers = emptyUserAnswers
         .withPage(ChangeDetailsOrgSecondHavePhonePage, false)
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
+
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgSecondHavePhonePage, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -190,10 +202,12 @@ class ChangeOrgSecondContactHavePhoneControllerSpec extends SpecBase with Mockit
     }
 
     "must redirect to second contact phone page when existing value is missing and new value is yes" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
       val userAnswers = emptyUserAnswers
         .withPage(ChangeDetailsOrgSecondNamePage, "Prof. Birch")
+
+      val expectedUserAnswers = userAnswers.withPage(ChangeDetailsOrgSecondHavePhonePage, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 

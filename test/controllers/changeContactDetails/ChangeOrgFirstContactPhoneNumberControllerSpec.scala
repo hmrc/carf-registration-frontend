@@ -21,7 +21,7 @@ import controllers.{changeContactDetails, routes}
 import forms.organisation.FirstContactPhoneNumberFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.changeContactDetails.{ChangeDetailsOrgFirstNamePage, ChangeDetailsOrgFirstPhoneNumberPage}
@@ -102,10 +102,15 @@ class ChangeOrgFirstContactPhoneNumberControllerSpec extends SpecBase with Mocki
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
       val userAnswers = UserAnswers(userAnswersId)
         .withPage(ChangeDetailsOrgFirstNamePage, "John Smith")
+
+      val expectedUserAnswers = userAnswers
+        .set(ChangeDetailsOrgFirstPhoneNumberPage, validPhoneNumber)
+        .success
+        .value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers))
@@ -127,8 +132,6 @@ class ChangeOrgFirstContactPhoneNumberControllerSpec extends SpecBase with Mocki
     }
 
     "must return a Bad Request and errors when invalid data is submitted" in {
-
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
       val userAnswers = UserAnswers(userAnswersId)
         .withPage(ChangeDetailsOrgFirstNamePage, "John Smith")
@@ -153,8 +156,6 @@ class ChangeOrgFirstContactPhoneNumberControllerSpec extends SpecBase with Mocki
     }
 
     "must redirect to Some Information Is Missing Page when name cannot be found in the session for POST when invalid data is submitted" in {
-
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
       val userAnswers = UserAnswers(userAnswersId)
 

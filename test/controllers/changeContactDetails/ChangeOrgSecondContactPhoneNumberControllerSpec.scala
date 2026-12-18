@@ -20,7 +20,7 @@ import base.SpecBase
 import forms.organisation.OrganisationSecondContactPhoneNumberFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.changeContactDetails.{ChangeDetailsOrgSecondNamePage, ChangeDetailsOrgSecondPhoneNumberPage}
@@ -123,7 +123,12 @@ class ChangeOrgSecondContactPhoneNumberControllerSpec extends SpecBase with Mock
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers
+        .set(ChangeDetailsOrgSecondPhoneNumberPage, validPhoneNumber)
+        .success
+        .value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -145,8 +150,6 @@ class ChangeOrgSecondContactPhoneNumberControllerSpec extends SpecBase with Mock
     }
 
     "must return a Bad Request and errors when invalid data is submitted" in {
-
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
       val userAnswers = UserAnswers(userAnswersId)
         .withPage(ChangeDetailsOrgSecondNamePage, "John Doe")

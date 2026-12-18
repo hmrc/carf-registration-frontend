@@ -21,13 +21,13 @@ import controllers.routes
 import forms.individualWithoutId.IndWithoutIdAddressFormProvider
 import generators.Generators
 import models.countries.Country
-import models.{AddressUk, NormalMode}
+import models.{AddressUk, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.{any, argThat}
 import org.mockito.Mockito.{reset, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import pages.individualWithoutId.{AddressUPRNUserAnswers, IndWithoutIdAddressPagePrePop}
+import pages.individualWithoutId.{AddressUPRNUserAnswers, IndWithoutIdAddressPagePrePop, IndWithoutIdUkAddressInUserAnswers}
 import play.api.inject.bind
 import play.api.mvc.Call
 import play.api.test.FakeRequest
@@ -65,6 +65,12 @@ class IndWithoutIdAddressControllerSpec
     reset(mockCountryListFactory, mockSessionRepository)
     super.beforeEach()
   }
+
+  private def addressMatcher(ua: UserAnswers): Boolean =
+    ua.get(IndWithoutIdUkAddressInUserAnswers).exists(_.addressLine1 == "value 1") &&
+      ua.get(IndWithoutIdUkAddressInUserAnswers).exists(_.townOrCity == "test town") &&
+      ua.get(IndWithoutIdAddressPagePrePop).exists(_.addressLine1 == "value 1") &&
+      ua.get(AddressUPRNUserAnswers).isEmpty
 
   "IndWithoutIdAddress Controller" - {
     "must return OK and the correct view for a GET" in {
@@ -110,7 +116,7 @@ class IndWithoutIdAddressControllerSpec
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(argThat[UserAnswers](addressMatcher))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers =
@@ -136,9 +142,7 @@ class IndWithoutIdAddressControllerSpec
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
-        verify(mockSessionRepository, times(1)).set(
-          argThat(_.get(AddressUPRNUserAnswers).isEmpty)
-        )
+        verify(mockSessionRepository, times(1)).set(argThat[UserAnswers](addressMatcher))
       }
     }
 

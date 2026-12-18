@@ -22,7 +22,7 @@ import forms.orgWithoutId.OrganisationBusinessAddressFormProvider
 import models.countries.*
 import models.{NormalMode, OrganisationBusinessAddress, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{reset, when}
 import org.scalatest.BeforeAndAfterEach
 import org.scalatestplus.mockito.MockitoSugar
@@ -44,9 +44,10 @@ class OrganisationBusinessAddressControllerSpec extends SpecBase with MockitoSug
   val france: Country             = Country("FR", "France")
   val jersey: Country             = Country("JE", "Jersey")
   val mockCountries: Seq[Country] = Seq(france, jersey)
+  val countries: Seq[Country]     = mockCountries.filterNot(_.code == "GB")
 
   val formProvider = new OrganisationBusinessAddressFormProvider()
-  val form         = formProvider(mockCountries.filterNot(_.code == "GB"))
+  val form         = formProvider(countries)
 
   lazy val organisationBusinessAddressRoute: String =
     controllers.orgWithoutId.routes.OrganisationBusinessAddressController.onPageLoad(NormalMode).url
@@ -74,7 +75,7 @@ class OrganisationBusinessAddressControllerSpec extends SpecBase with MockitoSug
 
     "must return OK and the correct view for a GET" in {
       when(mockCountryListFactory.countryList).thenReturn(Some(mockCountries))
-      when(mockCountryListFactory.countrySelectList(any(), any())).thenReturn(Seq.empty)
+      when(mockCountryListFactory.countrySelectList(eqTo(form.data), eqTo(countries))).thenReturn(Seq.empty)
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
         .overrides(bind[CountryListFactory].toInstance(mockCountryListFactory))
@@ -92,7 +93,8 @@ class OrganisationBusinessAddressControllerSpec extends SpecBase with MockitoSug
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
       when(mockCountryListFactory.countryList).thenReturn(Some(mockCountries))
-      when(mockCountryListFactory.countrySelectList(any(), any())).thenReturn(Seq.empty)
+      when(mockCountryListFactory.countrySelectList(eqTo(form.fill(validAddress).data), eqTo(countries)))
+        .thenReturn(Seq.empty)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(bind[CountryListFactory].toInstance(mockCountryListFactory))
@@ -112,7 +114,22 @@ class OrganisationBusinessAddressControllerSpec extends SpecBase with MockitoSug
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers
+        .set(
+          OrganisationBusinessAddressPage,
+          OrganisationBusinessAddress(
+            addressLine1 = "1 Test Street",
+            addressLine2 = None,
+            townOrCity = "Paris",
+            region = None,
+            postcode = None,
+            country = france
+          )
+        )
+        .success
+        .value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       when(mockCountryListFactory.countryList).thenReturn(Some(mockCountries))
 
       val application =
@@ -140,8 +157,10 @@ class OrganisationBusinessAddressControllerSpec extends SpecBase with MockitoSug
     }
 
     "must return a Bad Request and errors when invalid data is submitted" in {
+      val boundForm = form.bind(Map("addressLine1" -> ""))
+
       when(mockCountryListFactory.countryList).thenReturn(Some(mockCountries))
-      when(mockCountryListFactory.countrySelectList(any(), any())).thenReturn(Seq.empty)
+      when(mockCountryListFactory.countrySelectList(eqTo(boundForm.data), eqTo(countries))).thenReturn(Seq.empty)
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
         .overrides(bind[CountryListFactory].toInstance(mockCountryListFactory))
@@ -152,9 +171,8 @@ class OrganisationBusinessAddressControllerSpec extends SpecBase with MockitoSug
           FakeRequest(POST, organisationBusinessAddressRoute)
             .withFormUrlEncodedBody(("addressLine1", ""))
 
-        val boundForm = form.bind(Map("addressLine1" -> ""))
-        val view      = application.injector.instanceOf[OrganisationBusinessAddressView]
-        val result    = route(application, request).value
+        val view   = application.injector.instanceOf[OrganisationBusinessAddressView]
+        val result = route(application, request).value
 
         status(result)          mustEqual BAD_REQUEST
         contentAsString(result) mustEqual view(boundForm, NormalMode, Seq.empty)(

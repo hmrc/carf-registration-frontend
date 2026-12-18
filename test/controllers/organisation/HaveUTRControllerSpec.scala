@@ -22,7 +22,7 @@ import forms.organisation.HaveUTRFormProvider
 import models.RegistrationType.{LimitedCompany, SoleTrader}
 import models.{ChangeMode, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.RegistrationTypePage
@@ -67,7 +67,7 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
-      val userAnswers = UserAnswers(userAnswersId).set(HaveUTRPage, true).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(HaveUTRPage, true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -84,8 +84,9 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to the next page when valid data is submitted" in {
+      val expectedUserAnswers = emptyUserAnswers.withPage(HaveUTRPage, true)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -108,7 +109,9 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
     "when in change mode" - {
       "must redirect to enter your utr page change mode when answer is true" in {
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = emptyUserAnswers.withPage(HaveUTRPage, true)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val expectedUrl =
           controllers.organisation.routes.YourUniqueTaxpayerReferenceController.onPageLoad(ChangeMode).url
@@ -128,11 +131,13 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to have ni number page change mode" - {
         for { (existingAnswer, sameOrDifferent) <- List((true, "different"), (false, "the same")) }
           s"when existing answer is $existingAnswer, user is sole trader and new answer is $sameOrDifferent" in {
-            when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
             val ua = emptyUserAnswers
               .withPage(RegistrationTypePage, SoleTrader)
               .withPage(HaveUTRPage, existingAnswer)
+
+            val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
+
+            when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
             val expectedUrl = controllers.individual.routes.HaveNiNumberController.onPageLoad(ChangeMode).url
 
@@ -151,11 +156,13 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to org without id business name page normal mode" - {
         "when answer is false, user is NOT sole trader and the answer is different than before" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val ua = emptyUserAnswers
             .withPage(RegistrationTypePage, LimitedCompany)
             .withPage(HaveUTRPage, true)
+
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
+
+          when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
           val expectedUrl =
             controllers.orgWithoutId.routes.OrgWithoutIdBusinessNameController.onPageLoad(NormalMode).url
@@ -175,11 +182,13 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to have ni number page change mode" - {
         "when answer is false, user is sole trader and the answer is the same as before" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val ua = emptyUserAnswers
             .withPage(RegistrationTypePage, SoleTrader)
             .withPage(HaveUTRPage, false)
+
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
+
+          when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
           val expectedUrl = controllers.individual.routes.HaveNiNumberController.onPageLoad(ChangeMode).url
 
@@ -198,12 +207,14 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to check your answers page" - {
         "when answer is false, user is NOT sole trader and the answer is the same as before and org without id business name has been answered" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val ua = emptyUserAnswers
             .withPage(RegistrationTypePage, LimitedCompany)
             .withPage(HaveUTRPage, false)
             .withPage(OrgWithoutIdBusinessNamePage, "Timmy Ltd")
+
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
+
+          when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
           val expectedUrl = controllers.routes.CheckYourAnswersController.onPageLoad().url
 
@@ -222,11 +233,13 @@ class HaveUTRControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to org without id business name page normal mode" - {
         "when answer is false, user is NOT sole trader and the answer is the same as before and org without id business name has NOT been answered" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val ua = emptyUserAnswers
             .withPage(RegistrationTypePage, LimitedCompany)
             .withPage(HaveUTRPage, false)
+
+          val expectedUserAnswers = ua.withPage(HaveUTRPage, false)
+
+          when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
           val expectedUrl =
             controllers.orgWithoutId.routes.OrgWithoutIdBusinessNameController.onPageLoad(NormalMode).url

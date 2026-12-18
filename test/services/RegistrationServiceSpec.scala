@@ -213,7 +213,16 @@ class RegistrationServiceSpec extends SpecBase {
 
     "getIndividualByNino method should" - {
       "successfully return an individual's details when the connector returns them successfully" in {
-        when(mockConnector.individualWithNino(any[RegisterIndividualWithNinoRequest])(any()))
+        val expectedRequest = RegisterIndividualWithNinoRequest(
+          requiresNameMatch = true,
+          IDNumber = ninoOkFullIndividualResponse,
+          IDType = "NINO",
+          dateOfBirth = validBirthDate.toString,
+          firstName = validName.firstName,
+          lastName = validName.lastName
+        )
+
+        when(mockConnector.individualWithNino(eqTo(expectedRequest))(any()))
           .thenReturn(EitherT.rightT[Future, ApiError](testRegisterIndividualWithIdSuccessResponse))
 
         val result = testService
@@ -229,10 +238,20 @@ class RegistrationServiceSpec extends SpecBase {
             address = testAddress
           )
         )
+        verify(mockConnector).individualWithNino(eqTo(expectedRequest))(any())
       }
 
       "return a not found error when the connector could not get a record match for this user" in {
-        when(mockConnector.individualWithNino(any[RegisterIndividualWithNinoRequest])(any()))
+        val expectedRequest = RegisterIndividualWithNinoRequest(
+          requiresNameMatch = true,
+          IDNumber = ninoNotFound,
+          IDType = "NINO",
+          dateOfBirth = validBirthDate.toString,
+          firstName = validName.firstName,
+          lastName = validName.lastName
+        )
+
+        when(mockConnector.individualWithNino(eqTo(expectedRequest))(any()))
           .thenReturn(EitherT.leftT[Future, RegisterIndividualWithIdResponse](NotFoundError))
 
         val result = testService.getIndividualByNino(ninoNotFound, validName, validBirthDate).futureValue

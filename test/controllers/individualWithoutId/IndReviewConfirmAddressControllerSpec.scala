@@ -18,9 +18,9 @@ package controllers.individualWithoutId
 
 import base.SpecBase
 import models.{AddressAndUPRN, ChangeMode, NormalMode}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{times, verify, when}
-import pages.individualWithoutId.{AddressLookupPage, IndWithoutIdAddressPagePrePop}
+import pages.individualWithoutId.{AddressLookupPage, IndWithoutIdAddressPagePrePop, IndWithoutIdUkAddressInUserAnswers}
 import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -128,9 +128,10 @@ class IndReviewConfirmAddressControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when user clicks the Continue button" in {
-      val userAnswers = emptyUserAnswers.withPage(IndWithoutIdAddressPagePrePop, testAddressUk)
+      val userAnswers     = emptyUserAnswers.withPage(IndWithoutIdAddressPagePrePop, testAddressUk)
+      val expectedAnswers = userAnswers.withPage(IndWithoutIdUkAddressInUserAnswers, testAddressUk)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(userAnswers)).build()
@@ -142,7 +143,7 @@ class IndReviewConfirmAddressControllerSpec extends SpecBase {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        verify(mockSessionRepository, times(1)).set(any())
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedAnswers))
       }
     }
 

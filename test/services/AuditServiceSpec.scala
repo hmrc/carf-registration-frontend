@@ -24,7 +24,6 @@ import models.audit.*
 import models.countries.{Country, CountryUk, UnitedKingdom}
 import models.error.ApiError.InternalServerError
 import models.responses.AddressRegistrationResponse
-import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.{any, argThat}
 import org.mockito.Mockito.{reset, times, verify, when}
 import pages.*
@@ -33,7 +32,7 @@ import pages.individual.*
 import pages.individualWithoutId.*
 import pages.orgWithoutId.*
 import pages.organisation.*
-import play.api.libs.json.Json
+import play.api.libs.json.{JsValue, Json}
 import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.auth.core.AffinityGroup.Organisation
 import uk.gov.hmrc.play.audit.http.connector.AuditConnector
@@ -55,6 +54,13 @@ class AuditServiceSpec extends SpecBase {
 
   private final val orgAffinityGroup = Organisation
   private final val indAffinityGroup = AffinityGroup.Individual
+
+  private def auditEventMatcher(auditType: String, detail: JsValue): ExtendedDataEvent =
+    argThat[ExtendedDataEvent](event =>
+      event.auditSource == "carf-registration-frontend" &&
+        event.auditType == auditType &&
+        event.detail == detail
+    )
 
   "AuditService" - {
     "registration audit event" - {
@@ -103,7 +109,11 @@ class AuditServiceSpec extends SpecBase {
           organisationContactDetails = None
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, IndWithUtr, indAffinityGroup).value.futureValue
@@ -111,10 +121,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -130,7 +137,6 @@ class AuditServiceSpec extends SpecBase {
         val result = service.auditRegistration(userAnswers, IndWithUtr, indAffinityGroup).value.futureValue
 
         result mustBe Left(InternalServerError)
-
       }
 
       "should return Internal server error when Failure is returned by audit connector" in {
@@ -145,7 +151,6 @@ class AuditServiceSpec extends SpecBase {
         val result = service.auditRegistration(userAnswers, IndWithUtr, indAffinityGroup).value.futureValue
 
         result mustBe Left(InternalServerError)
-
       }
 
       "should return Internal server error when call to audit connector's future fails" in {
@@ -160,7 +165,6 @@ class AuditServiceSpec extends SpecBase {
         val result = service.auditRegistration(userAnswers, IndWithUtr, indAffinityGroup).value.futureValue
 
         result mustBe Left(InternalServerError)
-
       }
 
       "should return success for organisationWithIdJourney (without match)" in {
@@ -207,7 +211,11 @@ class AuditServiceSpec extends SpecBase {
           )
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, OrgWithUtr, orgAffinityGroup).value.futureValue
@@ -215,10 +223,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -263,7 +268,11 @@ class AuditServiceSpec extends SpecBase {
           )
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, OrgWithUtr, orgAffinityGroup).value.futureValue
@@ -271,10 +280,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -324,7 +330,11 @@ class AuditServiceSpec extends SpecBase {
           organisationContactDetails = None
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, OrgWithoutId, orgAffinityGroup).value.futureValue
@@ -332,10 +342,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -374,7 +381,11 @@ class AuditServiceSpec extends SpecBase {
           organisationContactDetails = None
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, IndWithNino, indAffinityGroup).value.futureValue
@@ -382,10 +393,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -440,7 +448,11 @@ class AuditServiceSpec extends SpecBase {
           organisationContactDetails = None
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, IndWithoutId, indAffinityGroup).value.futureValue
@@ -448,10 +460,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -505,7 +514,11 @@ class AuditServiceSpec extends SpecBase {
           organisationContactDetails = None
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditRegistration(userAnswers, IndWithoutId, indAffinityGroup).value.futureValue
@@ -513,10 +526,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "Registration"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("Registration", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
     }
@@ -549,7 +559,11 @@ class AuditServiceSpec extends SpecBase {
           organisationUpdatedInformation = None
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("ChangeContactDetails", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditChangeContactDetails(userAnswers, true).value.futureValue
@@ -557,10 +571,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "ChangeContactDetails"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("ChangeContactDetails", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -609,7 +620,11 @@ class AuditServiceSpec extends SpecBase {
           )
         )
 
-        when(mockAuditConnector.sendExtendedEvent(any())(any(), any()))
+        when(
+          mockAuditConnector.sendExtendedEvent(
+            auditEventMatcher("ChangeContactDetails", Json.toJson(expectedExtendedAudit))
+          )(any(), any())
+        )
           .thenReturn(Future.successful(Success))
 
         val result = service.auditChangeContactDetails(userAnswers, false).value.futureValue
@@ -617,10 +632,7 @@ class AuditServiceSpec extends SpecBase {
         result mustBe Right(())
 
         verify(mockAuditConnector, times(1)).sendExtendedEvent(
-          argThat(event =>
-            event.auditSource == "carf-registration-frontend" && event.auditType == "ChangeContactDetails"
-              && event.detail == Json.toJson(expectedExtendedAudit)
-          )
+          auditEventMatcher("ChangeContactDetails", Json.toJson(expectedExtendedAudit))
         )(any(), any())
       }
 
@@ -631,7 +643,6 @@ class AuditServiceSpec extends SpecBase {
         val result = service.auditChangeContactDetails(emptyUserAnswers, true).value.futureValue
 
         result mustBe Left(InternalServerError)
-
       }
 
       "should return Internal server error when Failure is returned by audit connector" in {
@@ -641,7 +652,6 @@ class AuditServiceSpec extends SpecBase {
         val result = service.auditChangeContactDetails(emptyUserAnswers, true).value.futureValue
 
         result mustBe Left(InternalServerError)
-
       }
 
       "should return Internal server error when call to audit connector's future fails" in {
@@ -651,7 +661,6 @@ class AuditServiceSpec extends SpecBase {
         val result = service.auditChangeContactDetails(emptyUserAnswers, true).value.futureValue
 
         result mustBe Left(InternalServerError)
-
       }
     }
   }

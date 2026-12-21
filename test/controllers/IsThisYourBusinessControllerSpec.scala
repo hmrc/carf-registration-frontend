@@ -132,7 +132,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
 
       "must return OK, show and save the country name in the business page User Answers" in {
 
-        when(mockCountryListFactory.getDescriptionFromCode(any())).thenReturn(Some("France"))
+        when(mockCountryListFactory.getDescriptionFromCode(eqTo("FR"))).thenReturn(Some("France"))
 
         val soleTraderUtr = UniqueTaxpayerReference("5234567890")
         val userAnswers   = UserAnswers(userAnswersId)
@@ -164,7 +164,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
 
       "must Redirect to Journey recovery when country name is not returned" in {
 
-        when(mockCountryListFactory.getDescriptionFromCode(any())).thenReturn(None)
+        when(mockCountryListFactory.getDescriptionFromCode(eqTo("FR"))).thenReturn(None)
 
         val soleTraderUtr = UniqueTaxpayerReference("5234567890")
         val userAnswers   = UserAnswers(userAnswersId)
@@ -347,7 +347,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
           .withPage(RegistrationTypePage, RegistrationType.LimitedCompany)
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Right(businessTestBusiness)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -363,21 +363,21 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
             request,
             messages(application)
           ).toString
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }
       }
 
       "must return OK, show and save the country name in the business page User Answers" in {
-        when(mockCountryListFactory.getDescriptionFromCode(any())).thenReturn(Some("France"))
+        when(mockCountryListFactory.getDescriptionFromCode(eqTo("GB"))).thenReturn(Some("United Kingdom"))
 
         val userAnswers = UserAnswers(userAnswersId)
           .copy(journeyType = Some(OrgWithUtr), isCtAutoMatched = true)
           .withPage(RegistrationTypePage, RegistrationType.LimitedCompany)
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Right(businessTestBusiness)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -394,25 +394,25 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
             request,
             messages(application)
           ).toString
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
           verify(mockSessionRepository)
             .set(
-              argThat(_.get(IsThisYourBusinessPage).get.businessDetails.address.countryName.get == "France")
+              argThat(_.get(IsThisYourBusinessPage).get.businessDetails.address.countryName.get == "United Kingdom")
             )
         }
       }
 
       "must return Redirect to Journey recovery when country name is not returned" in {
-        when(mockCountryListFactory.getDescriptionFromCode(any())).thenReturn(None)
+        when(mockCountryListFactory.getDescriptionFromCode(eqTo("GB"))).thenReturn(None)
 
         val userAnswers = UserAnswers(userAnswersId)
           .copy(journeyType = Some(OrgWithUtr), isCtAutoMatched = true)
           .withPage(RegistrationTypePage, RegistrationType.LimitedCompany)
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Right(businessTestBusiness)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -436,7 +436,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
           .withPage(IsThisYourBusinessPage, testIsThisYourBusinessPageDetails)
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Right(businessTestBusiness)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -458,7 +458,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
             request,
             messages(application)
           ).toString
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }
@@ -471,7 +471,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
           .withPage(IsThisYourBusinessPage, testPageDetails.copy(pageAnswer = Some(false)))
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Right(businessTestBusiness)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -527,7 +527,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
           .withPage(RegistrationTypePage, RegistrationType.LLP)
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Left(NotFoundError)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -540,7 +540,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }
@@ -551,7 +551,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
           .copy(journeyType = Some(OrgWithUtr), isCtAutoMatched = true)
           .withPage(UniqueTaxpayerReferenceInUserAnswers, testUtr)
 
-        when(mockRegistrationService.getBusinessWithUtr(any(), eqTo(testUtrString))(any()))
+        when(mockRegistrationService.getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(any()))
           .thenReturn(Future.successful(Left(InternalServerError)))
 
         val application = applicationBuilder(userAnswers = Some(userAnswers))
@@ -564,7 +564,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }
@@ -596,7 +596,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
             request,
             messages(application)
           ).toString
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }
@@ -624,7 +624,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
           redirectLocation(result).value mustEqual controllers.organisation.routes.BusinessNotIdentifiedController
             .onPageLoad()
             .url
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }
@@ -650,7 +650,7 @@ class IsThisYourBusinessControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
-          verify(mockRegistrationService, times(1)).getBusinessWithUtr(any(), eqTo(testUtrString))(
+          verify(mockRegistrationService, times(1)).getBusinessWithUtr(eqTo(userAnswers), eqTo(testUtrString))(
             any()
           )
         }

@@ -21,7 +21,7 @@ import controllers.routes
 import forms.individual.HaveNiNumberFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import pages.individual.HaveNiNumberPage
 import play.api.inject.bind
@@ -52,7 +52,7 @@ class HaveNiNumberControllerSpec extends SpecBase {
     }
 
     "must populate the view correctly on a GET when the question has previously been answered" in {
-      val userAnswers = UserAnswers(userAnswersId).set(HaveNiNumberPage, true).success.value
+      val userAnswers = UserAnswers(userAnswersId).withPage(HaveNiNumberPage, true)
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       running(application) {
         val request = FakeRequest(GET, haveNiNumberRoute)
@@ -64,7 +64,9 @@ class HaveNiNumberControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.withPage(HaveNiNumberPage, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
           .overrides(

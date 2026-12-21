@@ -48,7 +48,7 @@ class IndexControllerSpec extends SpecBase {
   "Index Controller" - {
     "individual user must" - {
       "must be redirected successfully" in new Setup(Individual) {
-        when(mockSessionRepository.set(any)).thenReturn(Future.successful(true))
+        when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockCtUtrRetrievalAction.apply()).thenReturn(new FakeCtUtrRetrievalAction())
         val request = FakeRequest(GET, routes.IndexController.onPageLoad(NormalMode).url)
 
@@ -88,7 +88,14 @@ class IndexControllerSpec extends SpecBase {
       ) {
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
         when(mockCtUtrRetrievalAction.apply()).thenReturn(new FakeCtUtrRetrievalAction(utr = Some(testUtr)))
-        when(mockSessionRepository.set(any)).thenReturn(Future.successful(true))
+        when(
+          mockSessionRepository.set(
+            argThat(ua =>
+              ua.get(UniqueTaxpayerReferenceInUserAnswers).contains(testUtr) &&
+                ua.isCtAutoMatched && ua.journeyType.contains(OrgWithUtr)
+            )
+          )
+        ).thenReturn(Future.successful(true))
 
         val request = FakeRequest(GET, routes.IndexController.onPageLoad(NormalMode).url)
 
@@ -112,7 +119,14 @@ class IndexControllerSpec extends SpecBase {
       ) {
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
         when(mockCtUtrRetrievalAction.apply()).thenReturn(new FakeCtUtrRetrievalAction(utr = Some(testUtr)))
-        when(mockSessionRepository.set(any)).thenReturn(Future.successful(true))
+        when(
+          mockSessionRepository.set(
+            argThat(ua =>
+              ua.get(UniqueTaxpayerReferenceInUserAnswers).contains(testUtr) &&
+                ua.isCtAutoMatched && ua.journeyType.contains(OrgWithUtr)
+            )
+          )
+        ).thenReturn(Future.successful(true))
 
         val request = FakeRequest(GET, routes.IndexController.onPageLoad(NormalMode).url)
 
@@ -152,7 +166,7 @@ class IndexControllerSpec extends SpecBase {
 
     "organisation user without ct-utr from enrolments must" - {
       "be handled correctly when NO utr from enrolments" in new Setup(Organisation) {
-        when(mockSessionRepository.set(any)).thenReturn(Future.successful(true))
+        when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         when(mockCtUtrRetrievalAction.apply()).thenReturn(new FakeCtUtrRetrievalAction(utr = None))
 
         val request = FakeRequest(GET, routes.IndexController.onPageLoad(NormalMode).url)

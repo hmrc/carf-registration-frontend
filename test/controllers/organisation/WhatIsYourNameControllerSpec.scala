@@ -22,7 +22,7 @@ import forms.organisation.WhatIsYourNameFormProvider
 import models.JourneyType.IndWithUtr
 import models.{Name, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.organisation.WhatIsYourNamePage
@@ -98,8 +98,13 @@ class WhatIsYourNameControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to the next page and set journey type when valid data is submitted" in {
+      val expectedUserAnswers = emptyUserAnswers
+        .copy(journeyType = Some(IndWithUtr))
+        .set(WhatIsYourNamePage, Name("firstName value", "lastName value"))
+        .success
+        .value
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -117,7 +122,7 @@ class WhatIsYourNameControllerSpec extends SpecBase with MockitoSugar {
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
-        verify(mockSessionRepository).set(argThat(ua => ua.journeyType.contains(IndWithUtr)))
+        verify(mockSessionRepository).set(eqTo(expectedUserAnswers))
       }
     }
 

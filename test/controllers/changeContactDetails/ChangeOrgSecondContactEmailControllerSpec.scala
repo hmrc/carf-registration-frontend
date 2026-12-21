@@ -21,7 +21,7 @@ import controllers.routes
 import forms.organisation.OrganisationSecondContactEmailFormProvider
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.changeContactDetails.{ChangeDetailsOrgSecondEmailPage, ChangeDetailsOrgSecondNamePage}
@@ -94,7 +94,9 @@ class ChangeOrgSecondContactEmailControllerSpec extends SpecBase with MockitoSug
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsOrgSecondEmailPage, exampleEmail)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -158,9 +160,7 @@ class ChangeOrgSecondContactEmailControllerSpec extends SpecBase with MockitoSug
     "must redirect to Contact Details Missing for a GET if no first contact name is found" in {
 
       val userAnswers = UserAnswers(userAnswersId)
-        .set(ChangeDetailsOrgSecondEmailPage, "test@example.com")
-        .success
-        .value
+        .withPage(ChangeDetailsOrgSecondEmailPage, "test@example.com")
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 

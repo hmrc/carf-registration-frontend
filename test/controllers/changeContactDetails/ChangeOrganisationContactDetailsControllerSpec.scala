@@ -19,7 +19,7 @@ package controllers.changeContactDetails
 import config.FrontendAppConfig
 import models.error.ApiError.InternalServerError
 import models.{ChangeMode, UserAnswers}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, when}
 import play.api.Application
 import play.api.inject.bind
@@ -61,10 +61,10 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
         when(mockAppConfig.carfManagementFrontendHomePageUrl).thenReturn("managementUrl")
         when(mockAppConfig.feedbackUrl(any())).thenReturn("feedbackUrl")
 
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any()))
           .thenReturn(Some(Seq(testRow)))
 
-        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any()))
           .thenReturn(Some(Seq(testRow)))
 
         val request                = FakeRequest(GET, pageRoute)
@@ -77,8 +77,8 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
           messages(application)
         ).toString
 
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any())
+        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any())
       }
 
       "must return ok with the view when all information is present when have phone is false" in new Setup(
@@ -87,10 +87,10 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
         when(mockAppConfig.carfManagementFrontendHomePageUrl).thenReturn("managementUrl")
         when(mockAppConfig.feedbackUrl(any())).thenReturn("feedbackUrl")
 
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersNoPhone))(any()))
           .thenReturn(Some(Seq(testRow)))
 
-        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(eqTo(userAnswersNoPhone))(any()))
           .thenReturn(Some(Seq(testRow)))
 
         val request                = FakeRequest(GET, pageRoute)
@@ -103,14 +103,14 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
           messages(application)
         ).toString
 
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(eqTo(userAnswersNoPhone))(any())
+        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(eqTo(userAnswersNoPhone))(any())
       }
 
       "must redirect to some details are missing page when summary list cannot be constructed" in new Setup(
         userAnswersNameMissing
       ) {
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersNameMissing))(any()))
           .thenReturn(None)
 
         val request                = FakeRequest(GET, pageRoute)
@@ -121,14 +121,16 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
           controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
         )
 
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(eqTo(userAnswersNameMissing))(
+          any()
+        )
         verify(mockChangeDetailsHelper, never()).getSecondContactDetailsSectionMaybe(any())(any())
       }
 
       "must redirect to some details are missing page when name is missing from user answers" in new Setup(
         userAnswersNameMissing
       ) {
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersNameMissing))(any()))
           .thenReturn(Some(Seq(testRow)))
 
         val request                = FakeRequest(GET, pageRoute)
@@ -139,14 +141,16 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
           controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
         )
 
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(eqTo(userAnswersNameMissing))(
+          any()
+        )
         verify(mockChangeDetailsHelper, never()).getSecondContactDetailsSectionMaybe(any())(any())
       }
 
       "must redirect to some details are missing page when have phone is missing from user answers" in new Setup(
         userAnswersWithoutHavePhone
       ) {
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersWithoutHavePhone))(any()))
           .thenReturn(Some(Seq(testRow)))
 
         val request                = FakeRequest(GET, pageRoute)
@@ -157,17 +161,27 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
           controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
         )
 
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(eqTo(userAnswersWithoutHavePhone))(
+          any()
+        )
         verify(mockChangeDetailsHelper, never()).getSecondContactDetailsSectionMaybe(any())(any())
       }
 
       "must redirect to some details are missing page when second contact is missing from user answers" in
         new Setup(fullFirstContactUserAnswersWithSecondContactMissing) {
 
-          when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+          when(
+            mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(
+              eqTo(fullFirstContactUserAnswersWithSecondContactMissing)
+            )(any())
+          )
             .thenReturn(Some(Seq(testRow)))
 
-          when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+          when(
+            mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(
+              eqTo(fullFirstContactUserAnswersWithSecondContactMissing)
+            )(any())
+          )
             .thenReturn(Some(Seq(testRow)))
 
           val request                = FakeRequest(GET, pageRoute)
@@ -178,17 +192,21 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
             controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
           )
 
-          verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-          verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+          verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(
+            eqTo(fullFirstContactUserAnswersWithSecondContactMissing)
+          )(any())
+          verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(
+            eqTo(fullFirstContactUserAnswersWithSecondContactMissing)
+          )(any())
         }
 
       "must redirect to some details are missing page when second summary list cannot be constructed" in new Setup(
         fullUserAnswers
       ) {
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any()))
           .thenReturn(Some(Seq(testRow)))
 
-        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any()))
           .thenReturn(None)
 
         val request                = FakeRequest(GET, pageRoute)
@@ -198,17 +216,25 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
         redirectLocation(result) mustBe Some(
           controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
         )
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any())
+        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(eqTo(fullUserAnswers))(any())
       }
 
       "must redirect to some details are missing page when second have phone is missing from user answers" in new Setup(
         userAnswersSecondContactWithoutHavePhone
       ) {
-        when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+        when(
+          mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersSecondContactWithoutHavePhone))(
+            any()
+          )
+        )
           .thenReturn(Some(Seq(testRow)))
 
-        when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+        when(
+          mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(eqTo(userAnswersSecondContactWithoutHavePhone))(
+            any()
+          )
+        )
           .thenReturn(Some(Seq(testRow)))
 
         val request                = FakeRequest(GET, pageRoute)
@@ -219,16 +245,26 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
           controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
         )
 
-        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+        verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(
+          eqTo(userAnswersSecondContactWithoutHavePhone)
+        )(any())
+        verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(
+          eqTo(userAnswersSecondContactWithoutHavePhone)
+        )(any())
       }
 
       "must redirect to some details are missing page when second name is missing from user answers" in
         new Setup(userAnswersSecondContactNameMissing) {
-          when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+          when(
+            mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersSecondContactNameMissing))(any())
+          )
             .thenReturn(Some(Seq(testRow)))
 
-          when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+          when(
+            mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(eqTo(userAnswersSecondContactNameMissing))(
+              any()
+            )
+          )
             .thenReturn(Some(Seq(testRow)))
 
           val request                = FakeRequest(GET, pageRoute)
@@ -239,16 +275,20 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
             controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
           )
 
-          verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-          verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+          verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(
+            eqTo(userAnswersSecondContactNameMissing)
+          )(any())
+          verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(
+            eqTo(userAnswersSecondContactNameMissing)
+          )(any())
         }
 
       "must redirect to some details are missing page when second phone is missing from user answers" in
         new Setup(userAnswersSecondPhoneMissing) {
-          when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(any())(any()))
+          when(mockChangeDetailsHelper.getFirstContactDetailsSectionMaybe(eqTo(userAnswersSecondPhoneMissing))(any()))
             .thenReturn(Some(Seq(testRow)))
 
-          when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(any())(any()))
+          when(mockChangeDetailsHelper.getSecondContactDetailsSectionMaybe(eqTo(userAnswersSecondPhoneMissing))(any()))
             .thenReturn(Some(Seq(testRow)))
 
           val request                = FakeRequest(GET, pageRoute)
@@ -259,8 +299,12 @@ class ChangeOrganisationContactDetailsControllerSpec extends ChangeDetailsTestDa
             controllers.changeContactDetails.routes.ContactDetailsMissingController.onPageLoad().url
           )
 
-          verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(any())(any())
-          verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(any())(any())
+          verify(mockChangeDetailsHelper, times(1)).getFirstContactDetailsSectionMaybe(
+            eqTo(userAnswersSecondPhoneMissing)
+          )(any())
+          verify(mockChangeDetailsHelper, times(1)).getSecondContactDetailsSectionMaybe(
+            eqTo(userAnswersSecondPhoneMissing)
+          )(any())
         }
 
       "must redirect to Journey Recovery page when displaySubscriptionResponse is missing from user answers so hasChanged is None" in new Setup(

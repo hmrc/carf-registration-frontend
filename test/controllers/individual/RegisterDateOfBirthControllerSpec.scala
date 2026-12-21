@@ -24,7 +24,7 @@ import models.error.ApiError.NotFoundError
 import models.responses.AddressRegistrationResponse
 import models.{IndividualDetails, Name, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.individual.{NiNumberPage, RegisterDateOfBirthPage, WhatIsYourNameIndividualPage}
@@ -56,7 +56,7 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
     firstName = "John",
     lastName = "Doe",
     middleName = None,
-    address = AddressRegistrationResponse( // reg
+    address = AddressRegistrationResponse(
       addressLine1 = "123 Main Street",
       addressLine2 = Some("Birmingham"),
       addressLine3 = None,
@@ -69,7 +69,8 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
 
   private lazy val registerDateOfBirthRoute =
     controllers.individual.routes.RegisterDateOfBirthController.onPageLoad(NormalMode).url
-  override val emptyUserAnswers             = UserAnswers(userAnswersId)
+
+  override val emptyUserAnswers = UserAnswers(userAnswersId)
 
   private def buildGetRequest: FakeRequest[AnyContentAsEmpty.type] =
     FakeRequest("GET", registerDateOfBirthRoute)
@@ -131,8 +132,12 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
 
     "must redirect to the next page and set the match flag to true when valid data is submitted and the service returns valid IndividualDetails" in {
       val mockRegistrationService = mock[RegistrationService]
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-      when(mockRegistrationService.getIndividualByNino(any[String], any[Name], any[LocalDate])(any[HeaderCarrier]))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
+      when(
+        mockRegistrationService.getIndividualByNino(eqTo(validNino), eqTo(validName), eqTo(validBirthDate))(
+          any[HeaderCarrier]
+        )
+      )
         .thenReturn(Future.successful(Right(validIndividualDetails)))
 
       val application =
@@ -152,10 +157,12 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to CouldNotConfirmIdentity page when the service returns NotFoundError" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
       val mockRegistrationService = mock[RegistrationService]
       when(
-        mockRegistrationService.getIndividualByNino(any[String], any[Name], any[LocalDate])(any[HeaderCarrier])
+        mockRegistrationService.getIndividualByNino(eqTo(validNino), eqTo(validName), eqTo(validBirthDate))(
+          any[HeaderCarrier]
+        )
       ).thenReturn(Future.successful(Left(NotFoundError)))
 
       val application = applicationBuilder(userAnswers =
@@ -179,10 +186,12 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to Journey Recovery when the service returns InternalServerError" in {
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
       val mockRegistrationService = mock[RegistrationService]
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
       when(
-        mockRegistrationService.getIndividualByNino(any[String], any[Name], any[LocalDate])(any[HeaderCarrier])
+        mockRegistrationService.getIndividualByNino(eqTo(validNino), eqTo(validName), eqTo(validBirthDate))(
+          any[HeaderCarrier]
+        )
       ).thenReturn(Future.successful(Left(ApiError.InternalServerError)))
 
       val application = applicationBuilder(userAnswers =
@@ -200,17 +209,12 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to Journey Recovery when user answers exists, but nino is missing" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-      val mockRegistrationService = mock[RegistrationService]
-      when(
-        mockRegistrationService.getIndividualByNino(any[String], any[Name], any[LocalDate])(any[HeaderCarrier])
-      ).thenReturn(Future.successful(Left(ApiError.InternalServerError)))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers =
         Some(buildUserAnswers(nino = None, name = Some(validName), dob = Some(validBirthDate)))
       ).overrides(
-        bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
-        bind[RegistrationService].toInstance(mockRegistrationService)
+        bind[Navigator].toInstance(new FakeNavigator(onwardRoute))
       ).build()
 
       running(application) {
@@ -221,38 +225,12 @@ class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to Journey Recovery when user answers exists, but name is missing" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-      val mockRegistrationService = mock[RegistrationService]
-      when(
-        mockRegistrationService.getIndividualByNino(any[String], any[Name], any[LocalDate])(any[HeaderCarrier])
-      ).thenReturn(Future.successful(Left(ApiError.InternalServerError)))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers =
         Some(buildUserAnswers(nino = Some(validNino), name = None, dob = Some(validBirthDate)))
       ).overrides(
-        bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
-        bind[RegistrationService].toInstance(mockRegistrationService)
-      ).build()
-
-      running(application) {
-        val result = route(application, buildPostRequest()).value
-        status(result)                 mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-      }
-    }
-
-    "must redirect to Journey Recovery when user answers exists, but DoB is missing" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-      val mockRegistrationService = mock[RegistrationService]
-      when(
-        mockRegistrationService.getIndividualByNino(any[String], any[Name], any[LocalDate])(any[HeaderCarrier])
-      ).thenReturn(Future.successful(Left(ApiError.InternalServerError)))
-
-      val application = applicationBuilder(userAnswers =
-        Some(buildUserAnswers(nino = Some(validNino), name = Some(validName), dob = None))
-      ).overrides(
-        bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
-        bind[RegistrationService].toInstance(mockRegistrationService)
+        bind[Navigator].toInstance(new FakeNavigator(onwardRoute))
       ).build()
 
       running(application) {

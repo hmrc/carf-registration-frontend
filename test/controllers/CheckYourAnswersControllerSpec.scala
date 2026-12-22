@@ -209,6 +209,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
@@ -219,7 +221,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           val result: Future[Result]     = route(application, request).value
 
           status(result)          mustEqual OK
-          contentAsString(result) mustEqual view(Seq(testSection, testSection))(
+          contentAsString(result) mustEqual view(Seq(testSection, testSection, testSection))(
             request,
             messages(application)
           ).toString
@@ -229,6 +231,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers(false)
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
@@ -241,14 +245,41 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.InformationMissingController.onPageLoad().url
 
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(
+            any()
+          )
           verify(mockCYAHelper, times(1)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any())
           verify(mockCYAHelper, times(1)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any())
+        }
+
+        "must redirect to information missing page for a GET when 'registration details' data is missing" in new Setup(
+          AffinityGroup.Individual,
+          indWithNinoUserAnswers()
+        ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(None)
+          when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
+          when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
+
+          val request                    = FakeRequest(GET, cyaRoute)
+          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
+          val result: Future[Result]     = route(application, request).value
+
+          status(result)               mustEqual SEE_OTHER
+          redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
+          verify(mockCYAHelper, times(0)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
+          verify(mockCYAHelper, times(0)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
         }
 
         "must redirect to information missing page for a GET when 'your details' data is missing" in new Setup(
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())).thenReturn(None)
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
@@ -259,6 +290,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(1)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(0)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
         }
@@ -267,6 +299,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())).thenReturn(None)
@@ -277,6 +311,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(1)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(1)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
         }

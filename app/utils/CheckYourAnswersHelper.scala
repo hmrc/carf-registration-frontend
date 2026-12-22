@@ -69,14 +69,11 @@ class CheckYourAnswersHelper @Inject() extends Logging {
       }
   }.flatten.map(Section(messages("checkYourAnswers.summaryListTitle.businessDetails"), _))
 
-  def indWithNinoYourDetailsMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] = {
+  def indWithNinoRegistrationDetailsMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] = {
     for {
       registeringAs     <- IndividualRegistrationTypeSummary.row(userAnswers)
       haveNinoRow       <- HaveNiNumberSummary.row(userAnswers)
       haveNino: Boolean <- userAnswers.get(HaveNiNumberPage)
-      whatNino          <- NiNumberSummary.row(userAnswers)
-      name              <- WhatIsYourNameIndividualSummary.row(userAnswers)
-      dob               <- RegisterDateOfBirthSummary.row(userAnswers)
       registrationType  <- userAnswers.get(RegistrationTypePage)
     } yield
       if (haveNino) {
@@ -91,7 +88,46 @@ class CheckYourAnswersHelper @Inject() extends Logging {
               } yield {
                 val hasCorrectAnswersForGettingHere: Boolean = !registeredAddressInUk && !haveUtr && haveNino
                 if (hasCorrectAnswersForGettingHere) {
-                  Some(Seq(registeringAs, registeredAddressInUkRow, haveUtrRow, haveNinoRow, whatNino, name, dob))
+                  Some(Seq(registeringAs, registeredAddressInUkRow, haveUtrRow, haveNinoRow))
+                } else {
+                  logger.warn(
+                    "[CheckYourAnswersHelper][indWithNinoRegistrationDetailsMaybe] Individual with NINO answers were not as expected"
+                  )
+                  None
+                }
+              }
+            }.flatten
+          case RegistrationType.Individual => Some(Seq(registeringAs, haveNinoRow))
+          case _                           =>
+            None
+        }
+      } else {
+        logger.warn(
+          "[CheckYourAnswersHelper][indWithNinoRegistrationDetailsMaybe] Individual with NINO requires user to have a nino. When questioned, user answered false"
+        )
+        None
+      }
+  }.flatten.map(Section(messages("checkYourAnswers.summaryListTitle.individualRegistrationDetails"), _))
+
+  def indWithNinoYourDetailsMaybe(userAnswers: UserAnswers)(implicit messages: Messages): Option[Section] = {
+    for {
+      haveNino: Boolean <- userAnswers.get(HaveNiNumberPage)
+      whatNino          <- NiNumberSummary.row(userAnswers)
+      name              <- WhatIsYourNameIndividualSummary.row(userAnswers)
+      dob               <- RegisterDateOfBirthSummary.row(userAnswers)
+      registrationType  <- userAnswers.get(RegistrationTypePage)
+    } yield
+      if (haveNino) {
+        registrationType match {
+          case RegistrationType.SoleTrader =>
+            {
+              for {
+                registeredAddressInUk <- userAnswers.get(RegisteredAddressInUkPage)
+                haveUtr               <- userAnswers.get(HaveUTRPage)
+              } yield {
+                val hasCorrectAnswersForGettingHere: Boolean = !registeredAddressInUk && !haveUtr && haveNino
+                if (hasCorrectAnswersForGettingHere) {
+                  Some(Seq(whatNino, name, dob))
                 } else {
                   logger.warn(
                     "[CheckYourAnswersHelper][indWithNinoYourDetailsMaybe] Individual with NINO answers were not as expected"
@@ -100,7 +136,7 @@ class CheckYourAnswersHelper @Inject() extends Logging {
                 }
               }
             }.flatten
-          case RegistrationType.Individual => Some(Seq(registeringAs, haveNinoRow, whatNino, name, dob))
+          case RegistrationType.Individual => Some(Seq(whatNino, name, dob))
           case _                           =>
             None
         }

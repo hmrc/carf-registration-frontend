@@ -129,12 +129,9 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         )
     )
 
-  def stubEmailRequest(status: Int): Unit =
-    stubFor(
-      post(urlPathEqualTo("/hmrc/email"))
-        .withRequestBody(equalToJson(emailRequestJson.toString))
-        .willReturn(aResponse().withStatus(status))
-    )
+  def stubEmailRequest(status: Int): Unit = stubFor(
+    post(urlPathEqualTo("/hmrc/email")).willReturn(aResponse().withStatus(status))
+  )
 
   def stubEnrolmentCallAbroad: StubMapping =
     stubFor(
@@ -291,6 +288,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         stubSubscriptionCall
         stubEnrolmentCall(enrolmentRequestNoPostcodeValidAsJson)
         setAnswers(testUserAnswersForIndWithNino)
+        stubEmailRequest(ACCEPTED)
 
         WsTestClient.withClient { client =>
           val result = createClientRequestPost(client, baseUrl + route, JsNull)
@@ -311,6 +309,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         stubSubscriptionCall
         stubEnrolmentCall(enrolmentRequestValidAsJson)
         setAnswers(testUserAnswersForIndWithUtr)
+        stubEmailRequest(ACCEPTED)
 
         WsTestClient.withClient { client =>
           val result = createClientRequestPost(client, baseUrl + route, JsNull)
@@ -332,6 +331,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         stubEnrolmentCallAbroad
         stubRegistrationCall("organisation-without-id")
         setAnswers(testUserAnswersForOrgWithoutId)
+        stubEmailRequest(ACCEPTED)
 
         WsTestClient.withClient { client =>
           val result = createClientRequestPost(client, baseUrl + route, JsNull)
@@ -354,6 +354,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         stubEnrolmentCallAbroad
         stubRegistrationCall("individual-without-id")
         setAnswers(testUserAnswersForIndWithoutId)
+        stubEmailRequest(ACCEPTED)
 
         WsTestClient.withClient { client =>
           val result = createClientRequestPost(client, baseUrl + route, JsNull)

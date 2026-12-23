@@ -243,7 +243,6 @@ class EmailServiceSpec extends SpecBase {
           val userAnswers = emptyUserAnswers
             .copy(
               journeyType = Some(OrgWithUtr),
-              subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
             )
             .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
@@ -278,7 +277,6 @@ class EmailServiceSpec extends SpecBase {
           val userAnswers = emptyUserAnswers
             .copy(
               journeyType = Some(OrgWithUtr),
-              subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testDisplaySubscriptionResponseWithoutBusinessName)
             )
             .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
@@ -312,7 +310,6 @@ class EmailServiceSpec extends SpecBase {
           val userAnswers = emptyUserAnswers
             .copy(
               journeyType = Some(OrgWithoutId),
-              subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse =
                 Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
             )
@@ -376,7 +373,6 @@ class EmailServiceSpec extends SpecBase {
           val userAnswers = emptyUserAnswers
             .copy(
               journeyType = Some(IndWithNino),
-              subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
             )
             .withPage(ChangeDetailsIndividualEmailPage, testEmail)
@@ -411,7 +407,6 @@ class EmailServiceSpec extends SpecBase {
           val userAnswers = emptyUserAnswers
             .copy(
               journeyType = Some(IndWithUtr),
-              subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
             )
             .withPage(ChangeDetailsIndividualEmailPage, testEmail)
@@ -446,7 +441,6 @@ class EmailServiceSpec extends SpecBase {
           val userAnswers = emptyUserAnswers
             .copy(
               journeyType = Some(IndWithoutId),
-              subscriptionId = Some(testSubscriptionId),
               displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
             )
             .withPage(ChangeDetailsIndividualEmailPage, testEmail)
@@ -495,7 +489,6 @@ class EmailServiceSpec extends SpecBase {
         val userAnswers = emptyUserAnswers
           .copy(
             journeyType = Some(OrgWithoutId),
-            subscriptionId = Some(testSubscriptionId),
             displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
           )
           .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)

@@ -80,36 +80,41 @@ class EmailService @Inject() (
   ): Future[Unit] =
     getContacts(userAnswers, isIndividual) match {
       case Some(contacts) =>
-        val carfId         = userAnswers.subscriptionId.get.value
-        val isOrganisation =
-          userAnswers.journeyType.contains(OrgWithoutId) | userAnswers.journeyType.contains(OrgWithUtr)
+        userAnswers.displaySubscriptionResponse match {
+          case Some(displaySubscriptionResponse) =>
+            val isOrganisation =
+              userAnswers.journeyType.contains(OrgWithoutId) | userAnswers.journeyType.contains(OrgWithUtr)
 
-        Future
-          .traverse(contacts) { contact =>
-            val base = Map(
-              "contactName"    -> contact.name,
-              "carfId"         -> carfId,
-              "isOrganisation" -> isOrganisation.toString
-            )
+            Future
+              .traverse(contacts) { contact =>
+                val base = Map(
+                  "contactName"    -> contact.name,
+                  "carfId"         -> displaySubscriptionResponse.success.carfSubscriptionDetails.carfReference,
+                  "isOrganisation" -> isOrganisation.toString
+                )
 
-            val params = withUserBusinessName(userAnswers, base)
+                val params = withUserBusinessName(userAnswers, base)
 
-            emailConnector.sendEmail(contact.email, contactDetailsUpdatedEmailTemplateId, params)
-          }
-          .map { statuses =>
-            val successCount = statuses.count(_ == EmailSent)
-            val failureCount = statuses.length - successCount
+                emailConnector.sendEmail(contact.email, contactDetailsUpdatedEmailTemplateId, params)
+              }
+              .map { statuses =>
+                val successCount = statuses.count(_ == EmailSent)
+                val failureCount = statuses.length - successCount
 
-            if (failureCount > 0) {
-              logger.warn(
-                s"[EmailService][sendRegistrationSuccessEmails] Failed to send $failureCount out of ${statuses.length} contact details updated confirmation email(s)"
-              )
-            }
+                if (failureCount > 0) {
+                  logger.warn(
+                    s"[EmailService][sendRegistrationSuccessEmails] Failed to send $failureCount out of ${statuses.length} contact details updated confirmation email(s)"
+                  )
+                }
 
-            logger.info(
-              s"[EmailService][sendRegistrationSuccessEmails] Successfully sent $successCount out of ${statuses.length} contact details updated confirmation email(s)"
-            )
-          }
+                logger.info(
+                  s"[EmailService][sendRegistrationSuccessEmails] Successfully sent $successCount out of ${statuses.length} contact details updated confirmation email(s)"
+                )
+              }
+          case None                              =>
+            logger.warn("[EmailService][sendContactDetailsUpdatedEmails] Could not retrieve display subscription response")
+            Future.successful((): Unit)
+        }
       case None           =>
         Future.successful(
           logger.warn(

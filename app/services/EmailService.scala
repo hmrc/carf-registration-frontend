@@ -19,8 +19,7 @@ package services
 import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
 import models.UserAnswers
-import pages.changeContactDetails.{ChangeDetailsIndividualEmailPage, ChangeDetailsOrgFirstEmailPage}
-import pages.organisation.OrganisationSecondContactEmailPage
+import pages.changeContactDetails.*
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -121,23 +120,30 @@ class EmailService @Inject() (
         )
     }
 
-  private def getContacts(userAnswers: UserAnswers, isOrganisation: Boolean): Option[List[ContactEmailInfo]] = {
-    val primaryContactEmailInfo = for {
-      primaryContact              <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
-      primaryContactName          <- primaryContact.contactName
-      primaryContactUpToDateEmail <- if (isOrganisation) userAnswers.get(ChangeDetailsOrgFirstEmailPage)
-                                     else userAnswers.get(ChangeDetailsIndividualEmailPage)
-    } yield ContactEmailInfo(primaryContactName, primaryContactUpToDateEmail)
+  private def getContacts(userAnswers: UserAnswers, isOrganisation: Boolean): Option[List[ContactEmailInfo]] =
+    if (isOrganisation) {
+      for {
+        primaryContactName  <- userAnswers.get(ChangeDetailsOrgFirstNamePage)
+        primaryContactEmail <- userAnswers.get(ChangeDetailsOrgFirstEmailPage)
+      } yield {
+        val firstContact = ContactEmailInfo(primaryContactName, primaryContactEmail)
 
-    val secondaryContactEmailInfo = for {
-      secondaryContact           <-
-        userAnswers.displaySubscriptionResponse.flatMap(_.success.carfSubscriptionDetails.secondaryContact)
-      secondContactName          <- secondaryContact.contactName
-      secondContactUpToDateEmail <- if (isOrganisation) userAnswers.get(OrganisationSecondContactEmailPage) else None
-    } yield ContactEmailInfo(secondContactName, secondContactUpToDateEmail)
+        val secondContactOpt = for {
+          hasSecond             <- userAnswers.get(ChangeDetailsOrgHaveSecondContactPage)
+          if hasSecond
+          secondaryContactName  <- userAnswers.get(ChangeDetailsOrgSecondNamePage)
+          secondaryContactEmail <- userAnswers.get(ChangeDetailsOrgSecondEmailPage)
+        } yield ContactEmailInfo(secondaryContactName, secondaryContactEmail)
 
-    Some(List(primaryContactEmailInfo, secondaryContactEmailInfo).flatten).filter(_.nonEmpty)
-  }
+        List(firstContact) ++ secondContactOpt
+      }
+    } else {
+      for {
+        primaryContact      <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
+        primaryContactName  <- primaryContact.contactName
+        primaryContactEmail <- userAnswers.get(ChangeDetailsIndividualEmailPage)
+      } yield List(ContactEmailInfo(primaryContactName, primaryContactEmail))
+    }
 
   private def userBusinessName(userAnswers: UserAnswers): Option[String] = {
     val details = userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails)

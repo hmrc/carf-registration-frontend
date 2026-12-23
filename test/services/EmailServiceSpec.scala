@@ -19,11 +19,9 @@ package services
 import base.SpecBase
 import config.Constants.contactDetailsUpdatedEmailTemplateId
 import connectors.{EmailConnector, EmailNotSent, EmailSent}
-import models.JourneyType.*
-import org.mockito.Mockito.{never, reset, times, verify, when}
 import org.mockito.ArgumentMatchers.{any, eq as meq}
+import org.mockito.Mockito.*
 import pages.changeContactDetails.*
-import pages.organisation.OrganisationSecondContactEmailPage
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -267,14 +265,13 @@ class EmailServiceSpec extends SpecBase {
       "Organisation" - {
         "must successfully send email for a single contact" in {
           val userAnswers = emptyUserAnswers
-            .copy(
-              journeyType = Some(OrgWithUtr),
-              displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse)
-            )
+            .copy(displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponse))
             .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+            .withPage(ChangeDetailsOrgFirstNamePage, testName)
+            .withPage(ChangeDetailsOrgHaveSecondContactPage, false)
 
           val expectedParams = Map(
-            "contactName"      -> "Bobby",
+            "contactName"      -> "Bob",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
@@ -301,14 +298,13 @@ class EmailServiceSpec extends SpecBase {
 
         "must successfully send email for a single contact when a business name cannot be found" in {
           val userAnswers = emptyUserAnswers
-            .copy(
-              journeyType = Some(OrgWithUtr),
-              displaySubscriptionResponse = Some(testDisplaySubscriptionResponseWithoutBusinessName)
-            )
+            .copy(displaySubscriptionResponse = Some(testDisplaySubscriptionResponseWithoutBusinessName))
             .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
+            .withPage(ChangeDetailsOrgFirstNamePage, testName)
+            .withPage(ChangeDetailsOrgHaveSecondContactPage, false)
 
           val expectedParams = Map(
-            "contactName"    -> "Bobby",
+            "contactName"    -> "Bob",
             "carfId"         -> testSubscriptionId.value,
             "isOrganisation" -> "true"
           )
@@ -334,23 +330,24 @@ class EmailServiceSpec extends SpecBase {
 
         "must successfully send email for multiple contacts" in {
           val userAnswers = emptyUserAnswers
-            .copy(
-              journeyType = Some(OrgWithoutId),
-              displaySubscriptionResponse =
-                Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
+            .copy(displaySubscriptionResponse =
+              Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
             )
             .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
-            .withPage(OrganisationSecondContactEmailPage, testEmailAlt)
+            .withPage(ChangeDetailsOrgFirstNamePage, testName)
+            .withPage(ChangeDetailsOrgHaveSecondContactPage, true)
+            .withPage(ChangeDetailsOrgSecondEmailPage, testEmailAlt)
+            .withPage(ChangeDetailsOrgSecondNamePage, testNameAlt)
 
           val expectedParams1 = Map(
-            "contactName"      -> "Bobby",
+            "contactName"      -> "Bob",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
           )
 
           val expectedParams2 = Map(
-            "contactName"      -> "Robby",
+            "contactName"      -> "Rob",
             "carfId"           -> testSubscriptionId.value,
             "isOrganisation"   -> "true",
             "userBusinessName" -> "testTradingName"
@@ -395,80 +392,10 @@ class EmailServiceSpec extends SpecBase {
       }
 
       "Individual" - {
-        "must successfully send email for IndWithNino journey" in {
+
+        "must successfully send email for individual contact" in {
           val userAnswers = emptyUserAnswers
-            .copy(
-              journeyType = Some(IndWithNino),
-              displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
-            )
-            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
-
-          val expectedParams = Map(
-            "contactName"      -> "Timmy Timothy",
-            "carfId"           -> testSubscriptionId.value,
-            "isOrganisation"   -> "false",
-            "userBusinessName" -> "Timmy Timothy"
-          )
-
-          when(
-            mockEmailConnector.sendEmail(
-              meq(testEmail),
-              meq(contactDetailsUpdatedEmailTemplateId),
-              meq(expectedParams)
-            )(any[HeaderCarrier](), any[ExecutionContext]())
-          ).thenReturn(Future.successful(EmailSent))
-
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = false)
-
-          whenReady(result) { _ =>
-            verify(mockEmailConnector, times(1)).sendEmail(
-              meq(testEmail),
-              meq(contactDetailsUpdatedEmailTemplateId),
-              meq(expectedParams)
-            )(any[HeaderCarrier](), any[ExecutionContext]())
-          }
-        }
-
-        "must successfully send email for IndWithUtr journey" in {
-          val userAnswers = emptyUserAnswers
-            .copy(
-              journeyType = Some(IndWithUtr),
-              displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
-            )
-            .withPage(ChangeDetailsIndividualEmailPage, testEmail)
-
-          val expectedParams = Map(
-            "contactName"      -> "Timmy Timothy",
-            "carfId"           -> testSubscriptionId.value,
-            "isOrganisation"   -> "false",
-            "userBusinessName" -> "Timmy Timothy"
-          )
-
-          when(
-            mockEmailConnector.sendEmail(
-              meq(testEmail),
-              meq(contactDetailsUpdatedEmailTemplateId),
-              meq(expectedParams)
-            )(any[HeaderCarrier](), any[ExecutionContext]())
-          ).thenReturn(Future.successful(EmailSent))
-
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = false)
-
-          whenReady(result) { _ =>
-            verify(mockEmailConnector, times(1)).sendEmail(
-              meq(testEmail),
-              meq(contactDetailsUpdatedEmailTemplateId),
-              meq(expectedParams)
-            )(any[HeaderCarrier](), any[ExecutionContext]())
-          }
-        }
-
-        "must successfully send email for IndWithoutId journey" in {
-          val userAnswers = emptyUserAnswers
-            .copy(
-              journeyType = Some(IndWithoutId),
-              displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false))
-            )
+            .copy(displaySubscriptionResponse = Some(testIndividualDisplaySubscriptionResponse(false)))
             .withPage(ChangeDetailsIndividualEmailPage, testEmail)
 
           val expectedParams = Map(
@@ -514,20 +441,22 @@ class EmailServiceSpec extends SpecBase {
       "must handle email connector failures gracefully" in {
         val userAnswers = emptyUserAnswers
           .copy(
-            journeyType = Some(OrgWithoutId),
             displaySubscriptionResponse = Some(testOrganisationDisplaySubscriptionResponseSecondContactDifferentDetails)
           )
           .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
-          .withPage(OrganisationSecondContactEmailPage, testEmailAlt)
+          .withPage(ChangeDetailsOrgFirstNamePage, testName)
+          .withPage(ChangeDetailsOrgHaveSecondContactPage, true)
+          .withPage(ChangeDetailsOrgSecondEmailPage, testEmailAlt)
+          .withPage(ChangeDetailsOrgSecondNamePage, testNameAlt)
 
         val params1 = Map(
-          "contactName"      -> "Bobby",
+          "contactName"      -> "Bob",
           "carfId"           -> testSubscriptionId.value,
           "isOrganisation"   -> "true",
           "userBusinessName" -> "testTradingName"
         )
         val params2 = Map(
-          "contactName"      -> "Robby",
+          "contactName"      -> "Rob",
           "carfId"           -> testSubscriptionId.value,
           "isOrganisation"   -> "true",
           "userBusinessName" -> "testTradingName"

@@ -16,14 +16,15 @@
 
 package services
 
+import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
-
-import javax.inject.{Inject, Singleton}
+import models.UserAnswers
+import pages.changeContactDetails.*
+import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
 
+import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
-import config.Constants.*
-import play.api.Logging
 
 @Singleton
 class EmailService @Inject() (
@@ -33,14 +34,20 @@ class EmailService @Inject() (
 
   private val templateId = registrationSuccessfulEmailTemplateId
 
-  def sendEmails(contacts: List[ContactEmailInfo], subscriptionId: Option[String], haveEmailsSentAlready: Boolean)(
-      implicit hc: HeaderCarrier
+  def sendRegistrationSuccessEmails(
+      contacts: List[ContactEmailInfo],
+      subscriptionId: Option[String],
+      haveEmailsSentAlready: Boolean
+  )(implicit
+      hc: HeaderCarrier
   ): Future[Unit] =
     if (haveEmailsSentAlready) {
-      logger.info("[EmailService][sendEmails] Emails already sent — skipping email sending")
+      logger.info("[EmailService][sendRegistrationSuccessEmails] Emails already sent — skipping email sending")
       Future.successful(())
     } else if (contacts.isEmpty) {
-      logger.warn("[EmailService][sendEmails] No contacts to send registration confirmation emails to")
+      logger.warn(
+        "[EmailService][sendRegistrationSuccessEmails] No contacts to send registration confirmation emails to"
+      )
       Future.successful(())
     } else {
       Future
@@ -56,13 +63,104 @@ class EmailService @Inject() (
 
           if (failureCount > 0) {
             logger.warn(
-              s"[EmailService][sendEmails] Failed to send $failureCount out of ${statuses.length} registration confirmation email(s)"
+              s"[EmailService][sendRegistrationSuccessEmails] Failed to send $failureCount out of ${statuses.length} registration confirmation email(s)"
             )
           }
 
           logger.info(
-            s"[EmailService][sendEmails] Successfully sent $successCount out of ${statuses.length} registration confirmation email(s)"
+            s"[EmailService][sendRegistrationSuccessEmails] Successfully sent $successCount out of ${statuses.length} registration confirmation email(s)"
           )
         }
     }
+
+  def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers, isOrganisation: Boolean)(implicit
+      hc: HeaderCarrier
+  ): Future[Unit] =
+    getContacts(userAnswers, isOrganisation) match {
+      case Some(contacts) =>
+        userAnswers.displaySubscriptionResponse match {
+          case Some(displaySubscriptionResponse) =>
+            Future
+              .traverse(contacts) { contact =>
+                val base = Map(
+                  "contactName"    -> contact.name,
+                  "carfId"         -> displaySubscriptionResponse.success.carfSubscriptionDetails.carfReference,
+                  "isOrganisation" -> isOrganisation.toString
+                )
+
+                val params = withUserBusinessName(userAnswers, base)
+
+                emailConnector.sendEmail(contact.email, contactDetailsUpdatedEmailTemplateId, params)
+              }
+              .map { statuses =>
+                val successCount = statuses.count(_ == EmailSent)
+                val failureCount = statuses.length - successCount
+
+                if (failureCount > 0) {
+                  logger.warn(
+                    s"[EmailService][sendRegistrationSuccessEmails] Failed to send $failureCount out of ${statuses.length} contact details updated confirmation email(s)"
+                  )
+                }
+
+                logger.info(
+                  s"[EmailService][sendRegistrationSuccessEmails] Successfully sent $successCount out of ${statuses.length} contact details updated confirmation email(s)"
+                )
+              }
+          case None                              =>
+            logger.warn(
+              "[EmailService][sendContactDetailsUpdatedEmails] Could not retrieve display subscription response"
+            )
+            Future.successful((): Unit)
+        }
+      case None           =>
+        Future.successful(
+          logger.warn(
+            s"[EmailService][sendContactDetailsUpdatedEmails] Failed to send emails for contact details update confirmation"
+          )
+        )
+    }
+
+  private def getContacts(userAnswers: UserAnswers, isOrganisation: Boolean): Option[List[ContactEmailInfo]] =
+    if (isOrganisation) {
+      for {
+        primaryContactName  <- userAnswers.get(ChangeDetailsOrgFirstNamePage)
+        primaryContactEmail <- userAnswers.get(ChangeDetailsOrgFirstEmailPage)
+      } yield {
+        val firstContact = ContactEmailInfo(primaryContactName, primaryContactEmail)
+
+        val secondContactOpt = for {
+          hasSecond             <- userAnswers.get(ChangeDetailsOrgHaveSecondContactPage)
+          if hasSecond
+          secondaryContactName  <- userAnswers.get(ChangeDetailsOrgSecondNamePage)
+          secondaryContactEmail <- userAnswers.get(ChangeDetailsOrgSecondEmailPage)
+        } yield ContactEmailInfo(secondaryContactName, secondaryContactEmail)
+
+        List(firstContact) ++ secondContactOpt
+      }
+    } else {
+      for {
+        primaryContact      <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
+        primaryContactName  <- primaryContact.contactName
+        primaryContactEmail <- userAnswers.get(ChangeDetailsIndividualEmailPage)
+      } yield List(ContactEmailInfo(primaryContactName, primaryContactEmail))
+    }
+
+  private def userBusinessName(userAnswers: UserAnswers): Option[String] = {
+    val details = userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails)
+    details
+      .flatMap(_.primaryContact.individual.map(_.fullName))
+      .orElse(details.flatMap(_.tradingName.map(_.trim).filter(_.nonEmpty)))
+  }
+
+  private def withUserBusinessName(
+      userAnswers: UserAnswers,
+      params: Map[String, String]
+  ): Map[String, String] =
+    userBusinessName(userAnswers) match {
+      case Some(name) => params + ("userBusinessName" -> name)
+      case None       =>
+        logger.warn(s"[EmailService][withUserBusinessName] User business name not known, using fallback content")
+        params
+    }
+
 }

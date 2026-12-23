@@ -46,7 +46,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
   private val passcodeRoutingUrl: String       = s"$routingUrl/passcode/$passcode"
 
   override def beforeEach(): Unit = {
-    reset(mockEmailService)
+    reset(mockEmailService, mockSessionRepository)
     super.beforeEach()
   }
 
@@ -96,9 +96,10 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(true))(
-            any[HeaderCarrier]
-          )
+          mockEmailService
+            .sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(true))(
+              any[HeaderCarrier]
+            )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -114,7 +115,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = routingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(true)
@@ -146,9 +147,10 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(true))(
-            any[HeaderCarrier]
-          )
+          mockEmailService
+            .sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(true))(
+              any[HeaderCarrier]
+            )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -164,7 +166,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = passcodeRoutingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(true)
@@ -195,9 +197,10 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         )
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
-            any[HeaderCarrier]
-          )
+          mockEmailService
+            .sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+              any[HeaderCarrier]
+            )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -213,7 +216,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = routingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
@@ -245,9 +248,10 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         )
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
-            any[HeaderCarrier]
-          )
+          mockEmailService
+            .sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+              any[HeaderCarrier]
+            )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -263,7 +267,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = passcodeRoutingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
@@ -288,7 +292,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         val expectedContacts = List(ContactEmailInfo("John Doe", "timmy@example.com"))
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
             any[HeaderCarrier]
           )
         ).thenReturn(Future.successful(()))
@@ -306,7 +310,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = routingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
@@ -332,7 +336,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         val expectedContacts = List(ContactEmailInfo("John Doe", "timmy@example.com"))
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
             any[HeaderCarrier]
           )
         ).thenReturn(Future.successful(()))
@@ -350,7 +354,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = passcodeRoutingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
@@ -374,9 +378,10 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         val expectedContacts = List(ContactEmailInfo("John Doe", "orgwithout@test.com"))
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
-            any[HeaderCarrier]
-          )
+          mockEmailService
+            .sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+              any[HeaderCarrier]
+            )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -392,7 +397,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = routingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
@@ -417,9 +422,10 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         val expectedContacts = List(ContactEmailInfo("John Doe", "orgwithout@test.com"))
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
-            any[HeaderCarrier]
-          )
+          mockEmailService
+            .sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+              any[HeaderCarrier]
+            )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -435,7 +441,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = passcodeRoutingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
@@ -444,7 +450,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
       }
 
       "must return OK and render view for IndWithNino (no CARF reference)" in {
-        reset(mockEmailService, mockSessionRepository)
         stubSessionSave()
 
         val userAnswers =
@@ -455,7 +460,11 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
         val expectedContacts = List(ContactEmailInfo("John Smith", "individual@test.com"))
 
-        when(mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(any[HeaderCarrier]))
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        )
           .thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -465,7 +474,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
           status(result) mustEqual OK
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
@@ -474,7 +483,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
       }
 
       "must return OK and render view for IndWithUtr (no CARF reference)" in {
-        reset(mockEmailService, mockSessionRepository)
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
@@ -487,7 +495,11 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
         val expectedContacts = List(ContactEmailInfo("John Smith", "soletrader@test.com"))
 
-        when(mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(any[HeaderCarrier]))
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        )
           .thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -497,7 +509,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
           status(result) mustEqual OK
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
@@ -506,8 +518,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
       }
 
       "must return OK and render view for individual without ID journeys (no CARF reference)" in {
-        reset(mockEmailService, mockSessionRepository)
-
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
@@ -521,7 +531,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         val expectedContacts = List(ContactEmailInfo("John Smith", "indwithout@test.com"))
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
             any[HeaderCarrier]
           )
         ).thenReturn(Future.successful(()))
@@ -539,7 +549,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = routingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
@@ -548,8 +558,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
       }
 
       "must return OK and render view for individual without ID journeys (no CARF reference) when passcode check is enabled" in {
-        reset(mockEmailService, mockSessionRepository)
-
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
@@ -564,7 +572,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         val expectedContacts = List(ContactEmailInfo("John Smith", "indwithout@test.com"))
 
         when(
-          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
             any[HeaderCarrier]
           )
         ).thenReturn(Future.successful(()))
@@ -582,7 +590,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             addProviderUrl = passcodeRoutingUrl
           )(request, messages(application)).toString
 
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
@@ -602,7 +610,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           running(application) {
             redirectAssertion(route(application, request).value)
 
-            verify(mockEmailService, never()).sendEmails(
+            verify(mockEmailService, never()).sendRegistrationSuccessEmails(
               any[List[ContactEmailInfo]],
               any[Option[String]],
               any[Boolean]
@@ -629,7 +637,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           running(application) {
             redirectAssertion(route(application, request).value)
 
-            verify(mockEmailService, never()).sendEmails(
+            verify(mockEmailService, never()).sendRegistrationSuccessEmails(
               any[List[ContactEmailInfo]],
               any[Option[String]],
               any[Boolean]
@@ -645,7 +653,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         running(application) {
           redirectAssertion(route(application, request).value)
 
-          verify(mockEmailService, never()).sendEmails(
+          verify(mockEmailService, never()).sendRegistrationSuccessEmails(
             any[List[ContactEmailInfo]],
             any[Option[String]],
             any[Boolean]
@@ -661,7 +669,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         running(application) {
           redirectAssertion(route(application, request).value)
 
-          verify(mockEmailService, never()).sendEmails(
+          verify(mockEmailService, never()).sendRegistrationSuccessEmails(
             any[List[ContactEmailInfo]],
             any[Option[String]],
             any[Boolean]
@@ -682,7 +690,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(
-          mockEmailService.sendEmails(
+          mockEmailService.sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
@@ -695,7 +703,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           val result = route(application, request).value
 
           status(result) mustEqual OK
-          verify(mockEmailService).sendEmails(
+          verify(mockEmailService).sendRegistrationSuccessEmails(
             eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)

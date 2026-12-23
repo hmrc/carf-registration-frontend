@@ -247,7 +247,18 @@ class EmailServiceSpec extends SpecBase {
           service.sendRegistrationSuccessEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
 
         whenReady(result) { _ =>
-          verify(mockEmailConnector, times(2)).sendEmail(any(), any(), any())(any(), any())
+          verify(mockEmailConnector, times(1)).sendEmail(
+            meq(contact1.email),
+            meq("carf_registration_successful"),
+            meq(params1)
+          )(any[HeaderCarrier](), any[ExecutionContext]())
+
+          verify(mockEmailConnector, times(1)).sendEmail(
+            meq(contact2.email),
+            meq("carf_registration_successful"),
+            meq(params2)
+          )(any[HeaderCarrier](), any[ExecutionContext]())
+
         }
       }
     }
@@ -277,7 +288,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = true)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -310,7 +321,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = true)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -361,7 +372,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = true)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -407,7 +418,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = true)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = false)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -441,7 +452,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = true)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = false)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -475,7 +486,7 @@ class EmailServiceSpec extends SpecBase {
             )(any[HeaderCarrier](), any[ExecutionContext]())
           ).thenReturn(Future.successful(EmailSent))
 
-          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = true)
+          val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = false)
 
           whenReady(result) { _ =>
             verify(mockEmailConnector, times(1)).sendEmail(
@@ -489,7 +500,7 @@ class EmailServiceSpec extends SpecBase {
       }
 
       "must handle empty contact list without sending emails" in {
-        val result = service.sendContactDetailsUpdatedEmails(emptyUserAnswers, isIndividual = true)
+        val result = service.sendContactDetailsUpdatedEmails(emptyUserAnswers, isOrganisation = true)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, never()).sendEmail(
@@ -509,26 +520,45 @@ class EmailServiceSpec extends SpecBase {
           .withPage(ChangeDetailsOrgFirstEmailPage, testEmail)
           .withPage(OrganisationSecondContactEmailPage, testEmailAlt)
 
+        val params1 = Map(
+          "contactName"      -> "Bobby",
+          "carfId"           -> testSubscriptionId.value,
+          "isOrganisation"   -> "true",
+          "userBusinessName" -> "testTradingName"
+        )
+        val params2 = Map(
+          "contactName"      -> "Robby",
+          "carfId"           -> testSubscriptionId.value,
+          "isOrganisation"   -> "true",
+          "userBusinessName" -> "testTradingName"
+        )
+
         when(
-          mockEmailConnector.sendEmail(meq(testEmail), any(), any())(any(), any())
+          mockEmailConnector.sendEmail(meq(testEmail), meq(contactDetailsUpdatedEmailTemplateId), meq(params1))(
+            any[HeaderCarrier](),
+            any[ExecutionContext]()
+          )
         ).thenReturn(Future.successful(EmailSent))
 
         when(
-          mockEmailConnector.sendEmail(meq(testEmailAlt), any(), any())(any(), any())
+          mockEmailConnector.sendEmail(meq(testEmailAlt), meq(contactDetailsUpdatedEmailTemplateId), meq(params2))(
+            any[HeaderCarrier](),
+            any[ExecutionContext]()
+          )
         ).thenReturn(Future.successful(EmailNotSent))
 
-        val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
+        val result = service.sendContactDetailsUpdatedEmails(userAnswers, isOrganisation = true)
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
-            meq(contact1.email),
-            meq("carf_registration_successful"),
+            meq(testEmail),
+            meq(contactDetailsUpdatedEmailTemplateId),
             meq(params1)
           )(any[HeaderCarrier](), any[ExecutionContext]())
 
           verify(mockEmailConnector, times(1)).sendEmail(
-            meq(contact2.email),
-            meq("carf_registration_successful"),
+            meq(testEmailAlt),
+            meq(contactDetailsUpdatedEmailTemplateId),
             meq(params2)
           )(any[HeaderCarrier](), any[ExecutionContext]())
         }

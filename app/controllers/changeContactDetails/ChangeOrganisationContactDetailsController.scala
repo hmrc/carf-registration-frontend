@@ -120,7 +120,7 @@ class ChangeOrganisationContactDetailsController @Inject() (
                   .recover { case _ => () }
                   .value
               _ <- emailService
-                     .sendContactDetailsUpdatedEmails(userAnswers = request.userAnswers, isIndividual = false)
+                     .sendContactDetailsUpdatedEmails(userAnswers = request.userAnswers, isOrganisation = true)
                      .recover { case _ => () }
             } yield Redirect(controllers.changeContactDetails.routes.ChangeDetailsUpdatedController.onPageLoad())
           case Left(DataError) =>

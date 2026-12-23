@@ -18,7 +18,6 @@ package services
 
 import config.Constants.*
 import connectors.{EmailConnector, EmailSent}
-import models.JourneyType.*
 import models.UserAnswers
 import pages.changeContactDetails.{ChangeDetailsIndividualEmailPage, ChangeDetailsOrgFirstEmailPage}
 import pages.organisation.OrganisationSecondContactEmailPage
@@ -75,16 +74,13 @@ class EmailService @Inject() (
         }
     }
 
-  def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers, isIndividual: Boolean)(implicit
+  def sendContactDetailsUpdatedEmails(userAnswers: UserAnswers, isOrganisation: Boolean)(implicit
       hc: HeaderCarrier
   ): Future[Unit] =
-    getContacts(userAnswers, isIndividual) match {
+    getContacts(userAnswers, isOrganisation) match {
       case Some(contacts) =>
         userAnswers.displaySubscriptionResponse match {
           case Some(displaySubscriptionResponse) =>
-            val isOrganisation =
-              userAnswers.journeyType.contains(OrgWithoutId) | userAnswers.journeyType.contains(OrgWithUtr)
-
             Future
               .traverse(contacts) { contact =>
                 val base = Map(
@@ -112,7 +108,9 @@ class EmailService @Inject() (
                 )
               }
           case None                              =>
-            logger.warn("[EmailService][sendContactDetailsUpdatedEmails] Could not retrieve display subscription response")
+            logger.warn(
+              "[EmailService][sendContactDetailsUpdatedEmails] Could not retrieve display subscription response"
+            )
             Future.successful((): Unit)
         }
       case None           =>
@@ -123,19 +121,19 @@ class EmailService @Inject() (
         )
     }
 
-  private def getContacts(userAnswers: UserAnswers, isIndividual: Boolean): Option[List[ContactEmailInfo]] = {
+  private def getContacts(userAnswers: UserAnswers, isOrganisation: Boolean): Option[List[ContactEmailInfo]] = {
     val primaryContactEmailInfo = for {
       primaryContact              <- userAnswers.displaySubscriptionResponse.map(_.success.carfSubscriptionDetails.primaryContact)
       primaryContactName          <- primaryContact.contactName
-      primaryContactUpToDateEmail <- if (isIndividual) userAnswers.get(ChangeDetailsIndividualEmailPage)
-                                     else userAnswers.get(ChangeDetailsOrgFirstEmailPage)
+      primaryContactUpToDateEmail <- if (isOrganisation) userAnswers.get(ChangeDetailsOrgFirstEmailPage)
+                                     else userAnswers.get(ChangeDetailsIndividualEmailPage)
     } yield ContactEmailInfo(primaryContactName, primaryContactUpToDateEmail)
 
     val secondaryContactEmailInfo = for {
       secondaryContact           <-
         userAnswers.displaySubscriptionResponse.flatMap(_.success.carfSubscriptionDetails.secondaryContact)
       secondContactName          <- secondaryContact.contactName
-      secondContactUpToDateEmail <- if (isIndividual) None else userAnswers.get(OrganisationSecondContactEmailPage)
+      secondContactUpToDateEmail <- if (isOrganisation) userAnswers.get(OrganisationSecondContactEmailPage) else None
     } yield ContactEmailInfo(secondContactName, secondContactUpToDateEmail)
 
     Some(List(primaryContactEmailInfo, secondaryContactEmailInfo).flatten).filter(_.nonEmpty)

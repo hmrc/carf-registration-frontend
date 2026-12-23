@@ -20,7 +20,7 @@ import base.SpecBase
 import controllers.routes
 import forms.individualWithoutId.IndFindAddressFormProvider
 import models.error.ApiError
-import models.{format, AddressAndUPRN, AddressUk, ChangeMode, IndFindAddress, NormalMode, UserAnswers}
+import models.{format, AddressAndUPRN, AddressUk, ChangeMode, IndFindAddress, NormalMode}
 import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.*
 import pages.individualWithoutId.*

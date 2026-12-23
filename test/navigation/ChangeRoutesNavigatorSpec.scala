@@ -664,7 +664,7 @@ class ChangeRoutesNavigatorSpec extends SpecBase {
           RegisterDateOfBirthPage,
           ChangeMode,
           emptyUserAnswers
-        ) mustBe controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad(ChangeMode)
+        ) mustBe controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad()
       }
     }
 

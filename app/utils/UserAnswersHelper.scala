@@ -16,10 +16,14 @@
 
 package utils
 
-import models.JourneyType.{IndWithUtr, OrgWithUtr}
+import models.JourneyType.*
 import models.RegistrationType.SoleTrader
 import models.{JourneyType, RegistrationType, UserAnswers}
-import pages.RegistrationTypePage
+import pages.*
+import pages.individual.{IndividualEmailPage, WhatIsYourNameIndividualPage}
+import pages.individualWithoutId.IndWithoutNinoNamePage
+import pages.organisation.*
+import services.ContactEmailInfo
 
 trait UserAnswersHelper {
 
@@ -34,5 +38,40 @@ trait UserAnswersHelper {
       IndWithUtr
     } else {
       OrgWithUtr
+    }
+
+  def getEmailContacts(
+      maybeJourneyType: Option[JourneyType],
+      userAnswers: UserAnswers
+  ): Option[List[ContactEmailInfo]] =
+    maybeJourneyType.fold(None) {
+      case OrgWithUtr | OrgWithoutId =>
+        for {
+          firstName  <- userAnswers.get(FirstContactNamePage)
+          firstEmail <- userAnswers.get(FirstContactEmailPage)
+        } yield {
+          val firstContact = ContactEmailInfo(firstName, firstEmail)
+
+          val secondContactOpt = for {
+            hasSecond   <- userAnswers.get(OrganisationHaveSecondContactPage)
+            if hasSecond
+            secondName  <- userAnswers.get(OrganisationSecondContactNamePage)
+            secondEmail <- userAnswers.get(OrganisationSecondContactEmailPage)
+          } yield ContactEmailInfo(secondName, secondEmail)
+
+          List(firstContact) ++ secondContactOpt
+        }
+
+      case journeyType @ (IndWithNino | IndWithUtr | IndWithoutId) =>
+        val nameOpt = journeyType match {
+          case IndWithoutId => userAnswers.get(IndWithoutNinoNamePage)
+          case IndWithNino  => userAnswers.get(WhatIsYourNameIndividualPage)
+          case _            => userAnswers.get(WhatIsYourNamePage)
+        }
+
+        for {
+          name  <- nameOpt
+          email <- userAnswers.get(IndividualEmailPage)
+        } yield List(ContactEmailInfo(name.fullName, email))
     }
 }

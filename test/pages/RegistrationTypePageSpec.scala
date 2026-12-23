@@ -157,21 +157,7 @@ class RegistrationTypePageSpec extends SpecBase {
 
   def createUserAnswersForNonSoleTraderCleanup: Gen[UserAnswers] =
     for {
-      (
-        stringField,
-        booleanField,
-        postcode,
-        dob,
-        businessAddress,
-        name,
-        findAddress,
-        addressNonUk,
-        addressUk,
-        utr,
-        itybpd,
-        addressesAndUPRNs,
-        longField
-      ) <-
+      (stringField, booleanField, _, _, businessAddress, _, _, _, _, _, itybpd, _, _) <-
         testParamGenerator.suchThat(_ != null)
     } yield emptyUserAnswers
       .withPage(WhatIsTheNameOfYourBusinessPage, stringField)
@@ -195,19 +181,18 @@ class RegistrationTypePageSpec extends SpecBase {
       (
         stringField,
         booleanField,
-        postcode,
+        _,
         dob,
-        businessAddress,
+        _,
         name,
         findAddress,
         addressNonUk,
         addressUk,
-        utr,
+        _,
         itybpd,
         addressesAndUPRNs,
         longField
-      ) <-
-        testParamGenerator.suchThat(_ != null)
+      ) <- testParamGenerator.suchThat(_ != null)
     } yield emptyUserAnswers
       .withPage(WhatIsYourNamePage, name)
       .withPage(IsThisYourBusinessPage, itybpd)
@@ -233,22 +218,7 @@ class RegistrationTypePageSpec extends SpecBase {
 
   def createUserAnswersForIndividualCleanup: Gen[UserAnswers] =
     for {
-      (
-        stringField,
-        booleanField,
-        postcode,
-        dob,
-        businessAddress,
-        name,
-        findAddress,
-        addressNonUk,
-        addressUk,
-        utr,
-        itybpd,
-        addressesAndUPRNs,
-        longField
-      ) <-
-        testParamGenerator.suchThat(_ != null)
+      (_, booleanField, _, _, _, name, _, _, _, utr, itybpd, _, _) <- testParamGenerator.suchThat(_ != null)
     } yield emptyUserAnswers
       .withPage(RegisteredAddressInUkPage, booleanField)
       .withPage(HaveUTRPage, booleanField)

@@ -25,12 +25,11 @@ import java.time.format.DateTimeFormatter
 import java.time.{LocalDate, ZoneOffset}
 
 class RegisterDateOfBirthFormProviderSpec extends DateBehaviours {
-  private implicit val messages: Messages = stubMessages()
-  private val form                        = new RegisterDateOfBirthFormProvider()()
-  private val minDate                     = LocalDate.of(1901, 1, 1)
-  private val todayDate                   = LocalDate.now(ZoneOffset.UTC)
-  private val maxValidDate                = todayDate.minusDays(1)
-  val displayFormat: DateTimeFormatter    = DateTimeFormatter.ofPattern("d MMMM yyyy")
+  private val form                     = new RegisterDateOfBirthFormProvider()()
+  private val minDate                  = LocalDate.of(1901, 1, 1)
+  private val todayDate                = LocalDate.now(ZoneOffset.UTC)
+  private val maxValidDate             = todayDate.minusDays(1)
+  val displayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy")
 
   ".value" - {
     val validData = datesBetween(min = minDate, max = maxValidDate)

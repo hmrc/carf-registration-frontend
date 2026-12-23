@@ -16,6 +16,7 @@
 
 package services
 
+import cats.data.EitherT
 import connectors.{EmailConnector, EmailSent}
 
 import javax.inject.{Inject, Singleton}
@@ -23,7 +24,9 @@ import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
 import config.Constants.*
+import models.error.DataError
 import play.api.Logging
+import types.ResultT
 
 @Singleton
 class EmailService @Inject() (
@@ -33,36 +36,36 @@ class EmailService @Inject() (
 
   private val templateId = registrationSuccessfulEmailTemplateId
 
-  def sendEmails(contacts: List[ContactEmailInfo], subscriptionId: Option[String], haveEmailsSentAlready: Boolean)(
-      implicit hc: HeaderCarrier
-  ): Future[Unit] =
-    if (haveEmailsSentAlready) {
-      logger.info("[EmailService][sendEmails] Emails already sent — skipping email sending")
-      Future.successful(())
-    } else if (contacts.isEmpty) {
+  def sendEmails(contacts: List[ContactEmailInfo], subscriptionId: Option[String])(implicit
+      hc: HeaderCarrier
+  ): ResultT[Unit] =
+    if (contacts.isEmpty) {
       logger.warn("[EmailService][sendEmails] No contacts to send registration confirmation emails to")
-      Future.successful(())
+      ResultT.fromError(DataError)
     } else {
-      Future
-        .traverse(contacts) { contact =>
-          val baseParameters = Map("name" -> contact.name)
-          val parameters     =
-            baseParameters ++ subscriptionId.map(ref => "carfReference" -> ref)
-          emailConnector.sendEmail(contact.email, templateId, parameters)
-        }
-        .map { statuses =>
-          val successCount = statuses.count(_ == EmailSent)
-          val failureCount = statuses.length - successCount
-
-          if (failureCount > 0) {
-            logger.warn(
-              s"[EmailService][sendEmails] Failed to send $failureCount out of ${statuses.length} registration confirmation email(s)"
-            )
+      EitherT {
+        Future
+          .traverse(contacts) { contact =>
+            val baseParameters = Map("name" -> contact.name)
+            val parameters     =
+              baseParameters ++ subscriptionId.map(ref => "carfReference" -> ref)
+            emailConnector.sendEmail(contact.email, templateId, parameters)
           }
+          .map { statuses =>
+            val successCount = statuses.count(_ == EmailSent)
+            val failureCount = statuses.length - successCount
 
-          logger.info(
-            s"[EmailService][sendEmails] Successfully sent $successCount out of ${statuses.length} registration confirmation email(s)"
-          )
-        }
+            if (failureCount > 0) {
+              logger.warn(
+                s"[EmailService][sendEmails] Failed to send $failureCount out of ${statuses.length} registration confirmation email(s)"
+              )
+            }
+
+            logger.info(
+              s"[EmailService][sendEmails] Successfully sent $successCount out of ${statuses.length} registration confirmation email(s)"
+            )
+            Right((): Unit)
+          }
+      }
     }
 }

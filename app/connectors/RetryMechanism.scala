@@ -36,7 +36,7 @@ trait RetryMechanism extends Logging {
   /** Total call attempts is equal to apiRetryAttempts in the config plus the initial call. e.g. if apiRetryAttempts = 2
     * in config, we retry twice so the total attempts is equal to 3
     */
-  protected def retryCall[T](call: => ResultT[T])(implicit hc: HeaderCarrier): ResultT[T] =
+  protected def retryCall[T](call: => ResultT[T]): ResultT[T] =
     ResultT.fromFuture(
       retry(
         () => call.value,

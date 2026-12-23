@@ -30,7 +30,7 @@ import pages.orgWithoutId.{OrgWithoutIdBusinessNamePage, OrganisationBusinessAdd
 import pages.organisation.*
 import pages.{IsThisYourBusinessPage, RegistrationTypePage}
 import play.api.http.HeaderNames
-import play.api.http.Status.{NO_CONTENT, OK, SEE_OTHER}
+import play.api.http.Status.*
 import play.api.libs.json.{JsNull, JsValue, Json}
 import play.api.test.WsTestClient
 
@@ -110,6 +110,15 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         )
     )
 
+  def stubSubscriptionFailureCall: StubMapping =
+    stubFor(
+      post(urlPathMatching("/carf-account/subscription/subscribe"))
+        .willReturn(
+          aResponse()
+            .withStatus(INTERNAL_SERVER_ERROR)
+        )
+    )
+
   def stubEnrolmentCall(expectedBody: JsValue): StubMapping =
     stubFor(
       put(urlPathMatching(createEnrolmentUrl))
@@ -118,6 +127,13 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
           aResponse()
             .withStatus(NO_CONTENT)
         )
+    )
+
+  def stubEmailRequest(status: Int): Unit =
+    stubFor(
+      post(urlPathEqualTo("/hmrc/email"))
+        .withRequestBody(equalToJson(emailRequestJson.toString))
+        .willReturn(aResponse().withStatus(status))
     )
 
   def stubEnrolmentCallAbroad: StubMapping =
@@ -253,6 +269,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         stubSubscriptionCall
         stubEnrolmentCall(enrolmentRequestValidAsJson)
         setAnswers(testUserAnswersWithBusinessDetails)
+        stubEmailRequest(ACCEPTED)
 
         WsTestClient.withClient { client =>
           val result = createClientRequestPost(client, baseUrl + route, JsNull)
@@ -265,6 +282,7 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
           verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
           verify(1, postRequestedFor(urlEqualTo("/carf-account/subscription/subscribe")))
           verify(1, putRequestedFor(urlEqualTo("/tax-enrolments/service/HMRC-CARF-ORG/enrolment")))
+          verify(1, postRequestedFor(urlEqualTo("/hmrc/email")))
         }
       }
 
@@ -352,8 +370,49 @@ class CheckYourAnswersControllerISpec extends ControllerITTestHelper {
         }
       }
 
+      "should subscribe, enrol and redirect the user even when emails fail" in {
+        isAuthorisedAndEnrolled
+        stubSubscriptionCall
+        stubEnrolmentCall(enrolmentRequestNoPostcodeValidAsJson)
+        setAnswers(testUserAnswersForIndWithNino)
+        stubEmailRequest(ACCEPTED)
+
+        WsTestClient.withClient { client =>
+          val result = createClientRequestPost(client, baseUrl + route, JsNull)
+
+          whenReady(result) { res =>
+            res.status                       mustBe SEE_OTHER
+            res.header(HeaderNames.LOCATION) mustBe Some(routes.RegistrationConfirmationController.onPageLoad().url)
+          }
+
+          verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
+          verify(1, postRequestedFor(urlEqualTo("/carf-account/subscription/subscribe")))
+          verify(1, putRequestedFor(urlEqualTo("/tax-enrolments/service/HMRC-CARF-ORG/enrolment")))
+          verify(1, postRequestedFor(urlEqualTo("/hmrc/email")))
+        }
+      }
+
+      "should not, enrol or redirect the user even when create subscription fail" in {
+        isAuthorisedAndEnrolled
+        stubSubscriptionFailureCall
+        stubEnrolmentCall(enrolmentRequestNoPostcodeValidAsJson)
+        setAnswers(testUserAnswersForIndWithNino)
+        stubEmailRequest(ACCEPTED)
+
+        WsTestClient.withClient { client =>
+          val result = createClientRequestPost(client, baseUrl + route, JsNull)
+
+          whenReady(result) { res =>
+            res.status                       mustBe 303
+            res.header(HeaderNames.LOCATION) mustBe Some(routes.JourneyRecoveryController.onPageLoad().url)
+          }
+
+          verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
+          verify(1, postRequestedFor(urlEqualTo("/carf-account/subscription/subscribe")))
+          verify(0, putRequestedFor(urlEqualTo("/tax-enrolments/service/HMRC-CARF-ORG/enrolment")))
+          verify(0, postRequestedFor(urlEqualTo("/hmrc/email")))
+        }
+      }
     }
-
   }
-
 }

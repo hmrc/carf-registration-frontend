@@ -54,7 +54,7 @@ case class PostcodeFormatter(
         Left(Seq(FormError("postcode", invalidCharKey)))
       case (true, p) if !p.replaceAll("\\s+", "").startsWith(getPostcodePrefix(cc)) =>
         Left(Seq(FormError("postcode", invalidFormatCrownKey)))
-      case (true, p)                                                                =>
+      case (true, _)                                                                =>
         Right(Some(postcode))
       case (false, "")                                                              =>
         Right(None)

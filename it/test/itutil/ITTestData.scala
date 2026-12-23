@@ -19,7 +19,7 @@ package itutil
 import models.countries.Country
 import models.requests.*
 import models.responses.{AddressRegistrationResponse, RegisterIndividualWithIdResponse, RegisterOrganisationWithIdResponse, RegisterWithoutIdResponse}
-import models.{IndWithoutIdAddressNonUk, OrganisationBusinessAddress}
+import models.{IndWithoutIdAddressNonUk, OrganisationBusinessAddress, SendEmailRequest}
 import play.api.libs.json.{JsValue, Json}
 
 trait ITTestData {
@@ -234,4 +234,18 @@ trait ITTestData {
     postcode = Some("N15 2FY"),
     country = Country("US", "United States")
   )
+
+
+  val testRecipient = "testRecipient@example.com"
+  val testTemplateId = "test-template"
+  val templateParams: Map[String, String] = Map("carfId" -> "AB123456")
+  
+  val emailRequest = SendEmailRequest(
+    to = List(testRecipient),
+    templateId = testTemplateId,
+    parameters = templateParams,
+    force = true
+  )
+
+  val emailRequestJson: JsValue = Json.toJson(emailRequest)
 }

@@ -22,7 +22,7 @@ import forms.organisation.YourUniqueTaxpayerReferenceFormProvider
 import models.RegistrationType.*
 import models.{NormalMode, UniqueTaxpayerReference, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.RegistrationTypePage
@@ -52,9 +52,7 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
   "YourUniqueTaxpayerReference Controller" - {
     "must return OK and the correct view for a GET when option is a LimitedCompany" in {
       val userAnswers = emptyUserAnswers
-        .set(RegistrationTypePage, LimitedCompany)
-        .success
-        .value
+        .withPage(RegistrationTypePage, LimitedCompany)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       when(mockSessionRepository.set(userAnswers.copy(data = userAnswers.data))).thenReturn(Future.successful(true))
@@ -80,9 +78,7 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
 
     "must return OK and the correct view for a GET when option is a Partnership" in {
       val userAnswers = emptyUserAnswers
-        .set(RegistrationTypePage, Partnership)
-        .success
-        .value
+        .withPage(RegistrationTypePage, Partnership)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       when(mockSessionRepository.set(userAnswers.copy(data = userAnswers.data))).thenReturn(Future.successful(true))
@@ -108,9 +104,7 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
 
     "must return OK and the correct view for a GET when option is a SoleTrader" in {
       val userAnswers = emptyUserAnswers
-        .set(RegistrationTypePage, SoleTrader)
-        .success
-        .value
+        .withPage(RegistrationTypePage, SoleTrader)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
       when(mockSessionRepository.set(userAnswers.copy(data = userAnswers.data))).thenReturn(Future.successful(true))
@@ -137,12 +131,8 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
     "must populate the view correctly on a GET when the question has previously been answered" in {
       val utr         = UniqueTaxpayerReference("exampleUtr")
       val userAnswers = UserAnswers(userAnswersId)
-        .set(RegistrationTypePage, LimitedCompany)
-        .success
-        .value
-        .set(UniqueTaxpayerReferenceInUserAnswers, utr)
-        .success
-        .value
+        .withPage(RegistrationTypePage, LimitedCompany)
+        .withPage(UniqueTaxpayerReferenceInUserAnswers, utr)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -167,9 +157,7 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
 
     "must redirect to journey recovery for GET when JourneyType is individual not connected to a business" in {
       val userAnswers = UserAnswers(userAnswersId)
-        .set(RegistrationTypePage, Individual)
-        .success
-        .value
+        .withPage(RegistrationTypePage, Individual)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -199,17 +187,17 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
 
     "must redirect to the next page when valid data is submitted" in {
       val userAnswers = emptyUserAnswers
-        .set(RegistrationTypePage, SoleTrader)
-        .success
-        .value
+        .withPage(RegistrationTypePage, SoleTrader)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val utr: UniqueTaxpayerReference = UniqueTaxpayerReference("1234567890")
+
+      val expectedUserAnswers = userAnswers.withPage(UniqueTaxpayerReferenceInUserAnswers, utr)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
         .overrides(bind[Navigator].toInstance(new FakeNavigator(onwardRoute)))
         .build()
-
-      val utr: UniqueTaxpayerReference = UniqueTaxpayerReference("1234567890")
 
       running(application) {
         val request =
@@ -220,15 +208,13 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
-        verify(mockSessionRepository, times(1)).set(any())
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedUserAnswers))
       }
     }
 
     "must redirect to journey recovery for POST when JourneyType is Individual" in {
       val userAnswers = emptyUserAnswers
-        .set(RegistrationTypePage, Individual)
-        .success
-        .value
+        .withPage(RegistrationTypePage, Individual)
 
       when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
@@ -276,9 +262,7 @@ class YourUniqueTaxpayerReferenceControllerSpec extends SpecBase with MockitoSug
     "must return a Bad Request and errors when invalid data is submitted" in {
 
       val userAnswers = emptyUserAnswers
-        .set(RegistrationTypePage, LimitedCompany)
-        .success
-        .value
+        .withPage(RegistrationTypePage, LimitedCompany)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 

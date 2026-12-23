@@ -88,14 +88,16 @@ class SubscriptionServiceSpec extends SpecBase {
   "SubscriptionService" - {
     "subscribe" - {
       "should successfully create subscription with valid user answers" in {
-        when(mockConnector.createSubscription(any[SubscriptionRequest])(any(), any())).thenReturn(
+        val expectedRequest = subscriptionHelper.buildSubscriptionRequest(userAnswers).value
+
+        when(mockConnector.createSubscription(eqTo(expectedRequest))(any(), any())).thenReturn(
           EitherT.rightT[Future, ApiError](exampleSubscriptionId)
         )
 
         val result = testService.subscribe(userAnswers).value.futureValue
 
         result mustBe Right(exampleSubscriptionId)
-        verify(mockConnector).createSubscription(any[SubscriptionRequest])(any(), any())
+        verify(mockConnector).createSubscription(eqTo(expectedRequest))(any(), any())
       }
 
       "should return error when connector fails" in {
@@ -118,9 +120,12 @@ class SubscriptionServiceSpec extends SpecBase {
 
     "updateSubscription" - {
       "should successfully update subscription with valid user answers" in {
+        val expectedRequest =
+          subscriptionHelper.buildUpdatedSubscriptionRequest(updatedUserAnswers, exampleSubscriptionId.value).value
+
         when(
           mockConnector.updateSubscription(
-            any[SubscriptionRequest],
+            eqTo(expectedRequest),
             eqTo(exampleSubscriptionId.value)
           )(any(), any())
         ).thenReturn(
@@ -131,7 +136,7 @@ class SubscriptionServiceSpec extends SpecBase {
 
         result mustBe Right(exampleSubscriptionId)
         verify(mockConnector)
-          .updateSubscription(any[SubscriptionRequest], eqTo(exampleSubscriptionId.value))(any(), any())
+          .updateSubscription(eqTo(expectedRequest), eqTo(exampleSubscriptionId.value))(any(), any())
       }
 
       "should return error when connector fails" in {
@@ -161,14 +166,14 @@ class SubscriptionServiceSpec extends SpecBase {
 
     "displaySubscription" - {
       "should successfully display subscription with valid subscription id" in {
-        when(mockConnector.displaySubscription(any[String])(any(), any())).thenReturn(
+        when(mockConnector.displaySubscription(eqTo(exampleSubscriptionId.value))(any(), any())).thenReturn(
           EitherT.rightT[Future, ApiError](exampleSubscriptionDisplayResponse)
         )
 
         val result = testService.displaySubscription(exampleSubscriptionId).value.futureValue
 
         result mustBe Right(exampleSubscriptionDisplayResponse)
-        verify(mockConnector).displaySubscription(any[String])(any(), any())
+        verify(mockConnector).displaySubscription(eqTo(exampleSubscriptionId.value))(any(), any())
       }
 
       "should return error when connector fails" in {

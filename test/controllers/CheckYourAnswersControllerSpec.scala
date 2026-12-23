@@ -23,7 +23,7 @@ import models.error.{ApiError, DataError}
 import models.{ChangeMode, IsThisYourBusinessPageDetails, JourneyType, SafeId, SubscriptionId, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers
-import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import pages.IsThisYourBusinessPage
 import play.api.Application
@@ -209,6 +209,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
@@ -219,7 +221,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           val result: Future[Result]     = route(application, request).value
 
           status(result)          mustEqual OK
-          contentAsString(result) mustEqual view(Seq(testSection, testSection))(
+          contentAsString(result) mustEqual view(Seq(testSection, testSection, testSection))(
             request,
             messages(application)
           ).toString
@@ -229,6 +231,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers(false)
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
@@ -241,14 +245,41 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.InformationMissingController.onPageLoad().url
 
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(
+            any()
+          )
           verify(mockCYAHelper, times(1)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any())
           verify(mockCYAHelper, times(1)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any())
+        }
+
+        "must redirect to information missing page for a GET when 'registration details' data is missing" in new Setup(
+          AffinityGroup.Individual,
+          indWithNinoUserAnswers()
+        ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(None)
+          when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
+          when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
+
+          val request                    = FakeRequest(GET, cyaRoute)
+          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
+          val result: Future[Result]     = route(application, request).value
+
+          status(result)               mustEqual SEE_OTHER
+          redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
+          verify(mockCYAHelper, times(0)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
+          verify(mockCYAHelper, times(0)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
         }
 
         "must redirect to information missing page for a GET when 'your details' data is missing" in new Setup(
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())).thenReturn(None)
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
@@ -259,6 +290,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(1)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(0)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
         }
@@ -267,6 +299,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
+          when(mockCYAHelper.indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
+            .thenReturn(Some(testSection))
           when(mockCYAHelper.indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())).thenReturn(None)
@@ -277,6 +311,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
+          verify(mockCYAHelper, times(1)).indWithNinoRegistrationDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(1)).indWithNinoYourDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
           verify(mockCYAHelper, times(1)).indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())
         }
@@ -525,15 +560,15 @@ class CheckYourAnswersControllerSpec extends SpecBase {
         ) {
           val subscriptionId = SubscriptionId("XCARF1234567890")
 
-          when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+          when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
-          when(mockSessionRepository.set(any[UserAnswers]))
+          when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
             .thenReturn(Future.successful(true))
-          when(mockSubscriptionService.subscribe(any[UserAnswers])(any(), any()))
+          when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
             .thenReturn(ResultT.fromValue(subscriptionId))
-          when(mockCYAHelper.getUserPostcode(any()))
+          when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers())))
             .thenReturn(ResultT.fromValue(testBusinessDetails.address.postalCode))
-          when(mockCYAHelper.getUserIsAbroad(any()))
+          when(mockCYAHelper.getUserIsAbroad(eqTo(orgWithUtrUserAnswers())))
             .thenReturn(ResultT.fromValue(false))
 
           when(
@@ -569,10 +604,10 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
       "when the service call is NOT successful" - {
         "must redirect to the journey recovery page" in new Setup(AffinityGroup.Organisation, orgWithUtrUserAnswers()) {
-          when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+          when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
 
-          when(mockSubscriptionService.subscribe(any[UserAnswers])(any(), any()))
+          when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
             .thenReturn(ResultT.fromError(InternalServerError))
 
           val request                = FakeRequest(POST, cyaRoute)
@@ -586,9 +621,9 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
-          when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+          when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
-          when(mockSubscriptionService.subscribe(any[UserAnswers])(any(), any()))
+          when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
             .thenReturn(ResultT.fromError(AlreadyRegisteredError))
 
           val request                = FakeRequest(POST, cyaRoute)
@@ -603,7 +638,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           stWithoutIdUserAnswers()
         ) {
 
-          when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+          when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(stWithoutIdUserAnswers()))(any()))
             .thenReturn(ResultT.fromError(InternalServerError))
 
           val request                = FakeRequest(POST, cyaRoute)
@@ -621,16 +656,16 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           val subscriptionId = SubscriptionId("XCARF1234567890")
 
-          when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+          when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
 
-          when(mockSessionRepository.set(any[UserAnswers]))
+          when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
             .thenReturn(Future.successful(true))
 
-          when(mockSubscriptionService.subscribe(any[UserAnswers])(any(), any()))
+          when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
             .thenReturn(ResultT.fromValue(subscriptionId))
 
-          when(mockCYAHelper.getUserPostcode(any()))
+          when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers())))
             .thenReturn(ResultT.fromError(DataError))
 
           when(
@@ -661,15 +696,15 @@ class CheckYourAnswersControllerSpec extends SpecBase {
         ) {
           val subscriptionId = SubscriptionId("XCARF1234567890")
 
-          when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+          when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers(false)))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers(false)))
-          when(mockSessionRepository.set(any[UserAnswers]))
+          when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
             .thenReturn(Future.successful(true))
-          when(mockSubscriptionService.subscribe(any[UserAnswers])(any(), any()))
+          when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers(false)))(any(), any()))
             .thenReturn(ResultT.fromValue(subscriptionId))
-          when(mockCYAHelper.getUserPostcode(any()))
+          when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers(false))))
             .thenReturn(ResultT.fromValue(testBusinessDetails.address.postalCode))
-          when(mockCYAHelper.getUserIsAbroad(any()))
+          when(mockCYAHelper.getUserIsAbroad(eqTo(orgWithUtrUserAnswers(false))))
             .thenReturn(ResultT.fromValue(false))
           when(
             mockEnrolmentService.enrol(
@@ -701,19 +736,19 @@ class CheckYourAnswersControllerSpec extends SpecBase {
       ) {
         val subscriptionId = SubscriptionId("XCARF1234567890")
 
-        when(mockRegistrationService.registerForWithoutIdJourneys(any[UserAnswers])(any()))
+        when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
           .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
 
-        when(mockSessionRepository.set(any[UserAnswers]))
+        when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
           .thenReturn(Future.successful(true))
 
-        when(mockSubscriptionService.subscribe(any[UserAnswers])(any(), any()))
+        when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
           .thenReturn(ResultT.fromValue(subscriptionId))
 
-        when(mockCYAHelper.getUserPostcode(any()))
+        when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers())))
           .thenReturn(ResultT.fromValue(testBusinessDetails.address.postalCode))
 
-        when(mockCYAHelper.getUserIsAbroad(any()))
+        when(mockCYAHelper.getUserIsAbroad(eqTo(orgWithUtrUserAnswers())))
           .thenReturn(ResultT.fromValue(false))
 
         when(

@@ -22,7 +22,7 @@ import forms.individualWithoutId.IndWithoutIdAddressNonUkFormProvider
 import models.countries.Country
 import models.{IndWithoutIdAddressNonUk, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import pages.individualWithoutId.{AddressUPRNUserAnswers, IndWithoutIdAddressNonUkPage}
 import play.api.inject.bind
@@ -117,7 +117,9 @@ class IndWithoutIdAddressNonUkControllerSpec extends SpecBase {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedAnswers = emptyUserAnswers.withPage(IndWithoutIdAddressNonUkPage, validAddress)
+
+      when(mockSessionRepository.set(eqTo(expectedAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers =
@@ -148,9 +150,7 @@ class IndWithoutIdAddressNonUkControllerSpec extends SpecBase {
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
 
-        verify(mockSessionRepository, times(1)).set(
-          argThat(_.get(AddressUPRNUserAnswers).isEmpty)
-        )
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedAnswers))
       }
     }
 

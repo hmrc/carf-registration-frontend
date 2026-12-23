@@ -21,7 +21,7 @@ import controllers.routes
 import forms.changeContactDetails.ChangeDetailsIndividualHavePhoneFormProvider
 import models.{NormalMode, ProvideMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{argThat, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.changeContactDetails.{ChangeDetailsIndividualHavePhonePage, ChangeDetailsIndividualPhoneNumberPage}
@@ -84,9 +84,7 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     "must populate the view correctly on a GET when the question has previously been answered" in {
 
       val userAnswers = UserAnswers(userAnswersId)
-        .set(ChangeDetailsIndividualHavePhonePage, true)
-        .success
-        .value
+        .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
@@ -108,11 +106,11 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     "must redirect to the next page when valid data is submitted" - {
       "when changing from Yes -> Yes, redirect via navigator in NormalMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, true)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
@@ -136,11 +134,11 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from Yes -> Yes, redirect via navigator in ProvideMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, true)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
@@ -164,11 +162,13 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from Yes -> No, redirect via navigator" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, true)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, true)
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = userAnswers
+          .withoutPage(ChangeDetailsIndividualPhoneNumberPage)
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
@@ -188,17 +188,16 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
           redirectLocation(result).value mustEqual onwardRoute.url
           verify(mockSessionRepository).set(argThat(_.get(ChangeDetailsIndividualHavePhonePage).get == false))
           verify(mockSessionRepository).set(argThat(_.get(ChangeDetailsIndividualPhoneNumberPage).isEmpty))
-
         }
       }
 
       "when changing from No -> No, redirect via navigator" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, false)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
@@ -218,17 +217,16 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
           redirectLocation(result).value mustEqual onwardRoute.url
           verify(mockSessionRepository).set(argThat(_.get(ChangeDetailsIndividualHavePhonePage).get == false))
           verify(mockSessionRepository).set(argThat(_.get(ChangeDetailsIndividualPhoneNumberPage).isEmpty))
-
         }
       }
 
       "when changing from No -> Yes, redirect to ChangeDetailsIndividualPhoneNumberPage in NormalMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
@@ -256,11 +254,11 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
 
       "when changing from No -> Yes, redirect to ChangeDetailsIndividualPhoneNumberPage in ProvideMode" in {
         val userAnswers = UserAnswers(userAnswersId)
-          .set(ChangeDetailsIndividualHavePhonePage, false)
-          .success
-          .value
+          .withPage(ChangeDetailsIndividualHavePhonePage, false)
 
-        when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+        val expectedUserAnswers = userAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
+
+        when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(userAnswers = Some(userAnswers))
@@ -288,7 +286,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     }
 
     "when old value is empty in ProvideMode and user selects Yes, redirect to phone number page in ProvideMode" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -315,7 +315,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     }
 
     "when old value is None in ProvideMode and user selects No, redirect to details page" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualHavePhonePage, false)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))
@@ -338,7 +340,9 @@ class ChangeDetailsIndividualHavePhoneControllerSpec extends SpecBase with Mocki
     }
 
     "when old value is None in ProvideMode and user selects Yes, redirect to ChangeDetailsIndividualPhoneNumberPage in ProvideMode" in {
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers.withPage(ChangeDetailsIndividualHavePhonePage, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(emptyUserAnswers))

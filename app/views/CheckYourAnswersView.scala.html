@@ -33,14 +33,35 @@
         @sections.map { section =>
             @if(section == sections.head) {
                 <h2 class="govuk-heading-m">@section.sectionName</h2>
-            } else {
+            } else { @if((sections.head.sectionName != messages("checkYourAnswers.summaryListTitle.individualRegistrationDetails")) ||
+                (section.sectionName == messages("checkYourAnswers.summaryListTitle.individualContactDetails"))) {
                 <h2 class="govuk-heading-m govuk-!-padding-top-9">@section.sectionName</h2>
-            }
+            } }
 
-            @govukSummaryList(SummaryList(
-                rows = section.rows,
-                classes = "govuk-!-margin-bottom-0"
-            ))
+            @if((sections.head.sectionName == messages("checkYourAnswers.summaryListTitle.individualRegistrationDetails")) &&
+                (section.sectionName == messages("checkYourAnswers.summaryListTitle.individualDetails"))) {
+                @govukSummaryList(SummaryList(
+                    rows = section.rows,
+                    card = Some(Card(
+                        classes = "govuk-!-padding-top-9 govuk-!-margin-bottom-0",
+                        title = Some(CardTitle(
+                            content = Text(section.sectionName)
+                        )),
+                        actions = Some(Actions(
+                            items = Seq(ActionItem(
+                                href = "ni-number",
+                                content = HtmlContent(s"""<span aria-hidden='true'>${messages("site.change")}</span>"""),
+                                visuallyHiddenText = Some(messages("checkYourAnswers.summaryListHint"))
+                            ))
+                        ))
+                    ))
+                ))
+            } else {
+                @govukSummaryList(SummaryList(
+                    rows = section.rows,
+                    classes = "govuk-!-margin-bottom-0"
+                ))
+            }
         }
 
         <br>

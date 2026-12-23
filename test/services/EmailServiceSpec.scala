@@ -116,14 +116,14 @@ class EmailServiceSpec extends SpecBase {
         )
 
         when(
-          mockEmailConnector.sendEmail(meq(contact1.email), any(), meq(params1))(
+          mockEmailConnector.sendEmail(meq(contact1.email), meq("carf_registration_successful"), meq(params1))(
             any[HeaderCarrier](),
             any[ExecutionContext]()
           )
         ).thenReturn(Future.successful(EmailSent))
 
         when(
-          mockEmailConnector.sendEmail(meq(contact2.email), any(), meq(params2))(
+          mockEmailConnector.sendEmail(meq(contact2.email), meq("carf_registration_successful"), meq(params2))(
             any[HeaderCarrier](),
             any[ExecutionContext]()
           )
@@ -135,13 +135,13 @@ class EmailServiceSpec extends SpecBase {
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
             meq(contact1.email),
-            any(),
+            meq("carf_registration_successful"),
             meq(params1)
           )(any[HeaderCarrier](), any[ExecutionContext]())
 
           verify(mockEmailConnector, times(1)).sendEmail(
             meq(contact2.email),
-            any(),
+            meq("carf_registration_successful"),
             meq(params2)
           )(any[HeaderCarrier](), any[ExecutionContext]())
         }
@@ -156,14 +156,14 @@ class EmailServiceSpec extends SpecBase {
         val params2 = Map("name" -> contact2.name)
 
         when(
-          mockEmailConnector.sendEmail(meq(contact1.email), any(), meq(params1))(
+          mockEmailConnector.sendEmail(meq(contact1.email), meq("carf_registration_successful"), meq(params1))(
             any[HeaderCarrier](),
             any[ExecutionContext]()
           )
         ).thenReturn(Future.successful(EmailSent))
 
         when(
-          mockEmailConnector.sendEmail(meq(contact2.email), any(), meq(params2))(
+          mockEmailConnector.sendEmail(meq(contact2.email), meq("carf_registration_successful"), meq(params2))(
             any[HeaderCarrier](),
             any[ExecutionContext]()
           )
@@ -175,13 +175,13 @@ class EmailServiceSpec extends SpecBase {
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
             meq(contact1.email),
-            any(),
+            meq("carf_registration_successful"),
             meq(params1)
           )(any[HeaderCarrier](), any[ExecutionContext]())
 
           verify(mockEmailConnector, times(1)).sendEmail(
             meq(contact2.email),
-            any(),
+            meq("carf_registration_successful"),
             meq(params2)
           )(any[HeaderCarrier](), any[ExecutionContext]())
         }
@@ -220,12 +220,27 @@ class EmailServiceSpec extends SpecBase {
         val subscriptionId = "sub123"
         val contacts       = List(contact1, contact2)
 
+        val params1 = Map(
+          "name"          -> contact1.name,
+          "carfReference" -> subscriptionId
+        )
+        val params2 = Map(
+          "name"          -> contact2.name,
+          "carfReference" -> subscriptionId
+        )
+
         when(
-          mockEmailConnector.sendEmail(meq(contact1.email), any(), any())(any(), any())
+          mockEmailConnector.sendEmail(meq(contact1.email), meq("carf_registration_successful"), meq(params1))(
+            any[HeaderCarrier](),
+            any[ExecutionContext]()
+          )
         ).thenReturn(Future.successful(EmailSent))
 
         when(
-          mockEmailConnector.sendEmail(meq(contact2.email), any(), any())(any(), any())
+          mockEmailConnector.sendEmail(meq(contact2.email), meq("carf_registration_successful"), meq(params2))(
+            any[HeaderCarrier](),
+            any[ExecutionContext]()
+          )
         ).thenReturn(Future.successful(EmailNotSent))
 
         val result =
@@ -505,7 +520,17 @@ class EmailServiceSpec extends SpecBase {
         val result = service.sendContactDetailsUpdatedEmails(userAnswers, isIndividual = false)
 
         whenReady(result) { _ =>
-          verify(mockEmailConnector, times(2)).sendEmail(any(), any(), any())(any(), any())
+          verify(mockEmailConnector, times(1)).sendEmail(
+            meq(contact1.email),
+            meq("carf_registration_successful"),
+            meq(params1)
+          )(any[HeaderCarrier](), any[ExecutionContext]())
+
+          verify(mockEmailConnector, times(1)).sendEmail(
+            meq(contact2.email),
+            meq("carf_registration_successful"),
+            meq(params2)
+          )(any[HeaderCarrier](), any[ExecutionContext]())
         }
       }
     }

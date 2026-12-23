@@ -23,7 +23,7 @@ import models.JourneyType.OrgWithUtr
 import models.RegistrationType.*
 import models.{NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, argThat}
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import pages.RegistrationTypePage
 import pages.organisation.WhatIsTheNameOfYourBusinessPage
@@ -200,7 +200,13 @@ class WhatIsTheNameOfYourBusinessControllerSpec extends SpecBase {
         .success
         .value
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = initialUserAnswers
+        .copy(journeyType = Some(OrgWithUtr))
+        .set(WhatIsTheNameOfYourBusinessPage, companyName)
+        .success
+        .value
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(userAnswers = Some(initialUserAnswers))
@@ -214,7 +220,7 @@ class WhatIsTheNameOfYourBusinessControllerSpec extends SpecBase {
 
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRoute.url
-        verify(mockSessionRepository).set(argThat(ua => ua.journeyType.contains(OrgWithUtr)))
+        verify(mockSessionRepository).set(eqTo(expectedUserAnswers))
       }
     }
 

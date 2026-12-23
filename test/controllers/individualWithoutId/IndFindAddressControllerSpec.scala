@@ -56,7 +56,7 @@ class IndFindAddressControllerSpec extends SpecBase {
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(emptyUserAnswers))) thenReturn Future.successful(true)
 
       running(application) {
         val request = FakeRequest(GET, indFindAddressRoute)
@@ -74,11 +74,12 @@ class IndFindAddressControllerSpec extends SpecBase {
     }
 
     "must return OK and remove IndWithoutIdAddressPagePrePop from ua when performing a GET" in {
-      val userAnswers = emptyUserAnswers.set(IndWithoutIdAddressPagePrePop, testAddressUk).success.value
+      val userAnswers         = emptyUserAnswers.withPage(IndWithoutIdAddressPagePrePop, testAddressUk)
+      val expectedUserAnswers = userAnswers.withoutPage(IndWithoutIdAddressPagePrePop)
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
       running(application) {
         val request = FakeRequest(GET, indFindAddressRoute)
@@ -101,7 +102,7 @@ class IndFindAddressControllerSpec extends SpecBase {
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
       running(application) {
         val indFindAddressRouteChangeMode: String =
@@ -131,7 +132,7 @@ class IndFindAddressControllerSpec extends SpecBase {
 
       val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
       running(application) {
         val request = FakeRequest(GET, indFindAddressRoute)
@@ -159,10 +160,15 @@ class IndFindAddressControllerSpec extends SpecBase {
         .withPage(IndWithoutIdChooseAddressPage, testAddressUk.format)
         .withPage(IndWithoutIdSelectedChooseAddressPage, testAddressUk)
 
+      val expectedUserAnswers = emptyUserAnswers
+        .withPage(IndFindAddressPage, IndFindAddress("TE1 1ST", Some("value 2")))
+        .withPage(IndWithoutIdAddressPagePrePop, testAddressUk)
+        .withPage(AddressUPRNUserAnswers, testUPRN)
+
       val onwardRouteOneAddress =
         controllers.individualWithoutId.routes.IndReviewConfirmAddressController.onPageLoad(NormalMode)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       when(mockAddressLookupService.postcodeSearch(eqTo("TE1 1ST"), eqTo(Some("value 2")))(any(), any()))
         .thenReturn(
           Future.successful(
@@ -187,25 +193,21 @@ class IndFindAddressControllerSpec extends SpecBase {
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRouteOneAddress.url
         verify(mockAddressLookupService, times(1)).postcodeSearch(eqTo("TE1 1ST"), eqTo(Some("value 2")))(any(), any())
-        verify(mockSessionRepository, times(1)).set(
-          argThat(ua =>
-            ua.get(AddressUPRNUserAnswers).contains(testUPRN) &&
-              ua.get(IndWithoutIdAddressPagePrePop).contains(testAddressUk) &&
-              ua.get(IndFindAddressAdditionalCallUa).isEmpty &&
-              ua.get(AddressLookupPage).isEmpty &&
-              ua.get(IndWithoutIdChooseAddressPage).isEmpty &&
-              ua.get(IndWithoutIdSelectedChooseAddressPage).isEmpty
-          )
-        )
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedUserAnswers))
       }
     }
 
     "must redirect to the next page on submit when postcode has returned more than one address" in {
 
+      val expectedUserAnswers = emptyUserAnswers
+        .withPage(IndFindAddressPage, IndFindAddress("TE1 1ST", None))
+        .withPage(AddressLookupPage, testAddressAndUprns)
+        .withPage(IndFindAddressAdditionalCallUa, false)
+
       val onwardRouteMultipleAddresses =
         controllers.individualWithoutId.routes.IndWithoutIdChooseAddressController.onPageLoad(NormalMode)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       when(mockAddressLookupService.postcodeSearch(eqTo("TE1 1ST"), eqTo(None))(any(), any()))
         .thenReturn(Future.successful(Right(testAddressAndUprns, false)))
 
@@ -231,10 +233,15 @@ class IndFindAddressControllerSpec extends SpecBase {
 
     "must redirect to the next page on submit when postcode has returned more than one address and retry has happened" in {
 
+      val expectedUserAnswers = emptyUserAnswers
+        .withPage(IndFindAddressPage, IndFindAddress("TE1 1ST", None))
+        .withPage(AddressLookupPage, testAddressAndUprns)
+        .withPage(IndFindAddressAdditionalCallUa, true)
+
       val onwardRouteMultipleAddresses =
         controllers.individualWithoutId.routes.IndWithoutIdChooseAddressController.onPageLoad(NormalMode)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       when(mockAddressLookupService.postcodeSearch(eqTo("TE1 1ST"), eqTo(None))(any(), any()))
         .thenReturn(Future.successful(Right(testAddressAndUprns, true)))
 
@@ -255,8 +262,7 @@ class IndFindAddressControllerSpec extends SpecBase {
         status(result)                 mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual onwardRouteMultipleAddresses.url
         verify(mockAddressLookupService, times(1)).postcodeSearch(eqTo("TE1 1ST"), eqTo(None))(any(), any())
-        verify(mockSessionRepository, times(1)).set(any())
-        verify(mockSessionRepository).set(argThat(_.get(IndFindAddressAdditionalCallUa).isDefined))
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedUserAnswers))
       }
     }
 
@@ -265,7 +271,12 @@ class IndFindAddressControllerSpec extends SpecBase {
         .withPage(AddressUPRNUserAnswers, testUPRN)
         .withPage(IndWithoutIdAddressPagePrePop, testAddressUk)
 
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+      val expectedUserAnswers = emptyUserAnswers
+        .withPage(IndFindAddressPage, IndFindAddress("TE1 1ST", None))
+        .withPage(AddressLookupPage, testAddressAndUprns)
+        .withPage(IndFindAddressAdditionalCallUa, true)
+
+      when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
       when(mockAddressLookupService.postcodeSearch(eqTo("TE1 1ST"), eqTo(None))(any(), any()))
         .thenReturn(Future.successful(Right(testAddressAndUprns, true)))
 
@@ -285,14 +296,7 @@ class IndFindAddressControllerSpec extends SpecBase {
 
         status(result) mustEqual SEE_OTHER
         verify(mockAddressLookupService, times(1)).postcodeSearch(eqTo("TE1 1ST"), eqTo(None))(any(), any())
-        verify(mockSessionRepository, times(1)).set(any())
-        verify(mockSessionRepository).set(
-          argThat(ua =>
-            ua.get(AddressLookupPage).contains(testAddressAndUprns) &&
-              ua.get(AddressUPRNUserAnswers).isEmpty &&
-              ua.get(IndWithoutIdAddressPagePrePop).isEmpty
-          )
-        )
+        verify(mockSessionRepository, times(1)).set(eqTo(expectedUserAnswers))
       }
     }
 

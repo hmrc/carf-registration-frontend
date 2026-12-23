@@ -32,6 +32,6 @@ object NiNumberSummary {
         key = "niNumber.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(answer)),
         actions = Seq.empty
-      ).withCssClass("govuk-summary-list__row govuk-summary-list__row--no-actions govuk-summary-list__row--no-border")
+      )
     }
 }

@@ -87,14 +87,18 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(SubmissionSucceededPage, true)
             .copy(isCtAutoMatched = true)
 
+        val expectedContacts = List(
+          ContactEmailInfo("John Doe", "org@test.com"),
+          ContactEmailInfo("Jane Smith", "org2@test.com")
+        )
+
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
         when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(true))(
+            any[HeaderCarrier]
+          )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -111,7 +115,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(true)
           )(any[HeaderCarrier])
@@ -133,14 +137,18 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(PasscodePage, passcode)
             .copy(isCtAutoMatched = true)
 
+        val expectedContacts = List(
+          ContactEmailInfo("John Doe", "org@test.com"),
+          ContactEmailInfo("Jane Smith", "org2@test.com")
+        )
+
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
         when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(true))(
+            any[HeaderCarrier]
+          )
         ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
@@ -157,7 +165,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(true)
           )(any[HeaderCarrier])
@@ -168,12 +176,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -186,6 +188,17 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(UniqueTaxpayerReferenceInUserAnswers, UniqueTaxpayerReference("1234567890"))
             .withPage(RegistrationTypePage, RegistrationType.Partnership)
             .copy(isCtAutoMatched = true)
+
+        val expectedContacts = List(
+          ContactEmailInfo("John Doe", "org@test.com"),
+          ContactEmailInfo("Jane Smith", "org2@test.com")
+        )
+
+        when(
+          mockEmailService.sendEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -201,7 +214,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -212,12 +225,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -231,6 +238,17 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(RegistrationTypePage, RegistrationType.Partnership)
             .withPage(PasscodePage, passcode)
             .copy(isCtAutoMatched = true)
+
+        val expectedContacts = List(
+          ContactEmailInfo("John Doe", "org@test.com"),
+          ContactEmailInfo("Jane Smith", "org2@test.com")
+        )
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -246,7 +264,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -257,12 +275,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -272,6 +284,14 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(UniqueTaxpayerReferenceInUserAnswers, UniqueTaxpayerReference("1234567890"))
             .withPage(RegistrationTypePage, RegistrationType.SoleTrader)
             .copy(isCtAutoMatched = false)
+
+        val expectedContacts = List(ContactEmailInfo("John Doe", "timmy@example.com"))
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -287,7 +307,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -298,12 +318,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -314,6 +328,14 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(RegistrationTypePage, RegistrationType.SoleTrader)
             .withPage(PasscodePage, passcode)
             .copy(isCtAutoMatched = false)
+
+        val expectedContacts = List(ContactEmailInfo("John Doe", "timmy@example.com"))
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -329,7 +351,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -340,12 +362,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -354,6 +370,14 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(FirstContactEmailPage, "orgwithout@test.com")
             .withPage(OrganisationHaveSecondContactPage, false)
             .copy(isCtAutoMatched = false)
+
+        val expectedContacts = List(ContactEmailInfo("John Doe", "orgwithout@test.com"))
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -369,7 +393,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -380,12 +404,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -395,6 +413,14 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(OrganisationHaveSecondContactPage, false)
             .withPage(PasscodePage, passcode)
             .copy(isCtAutoMatched = false)
+
+        val expectedContacts = List(ContactEmailInfo("John Doe", "orgwithout@test.com"))
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(Some(subscriptionId.value)), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -410,7 +436,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -420,14 +446,16 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
       "must return OK and render view for IndWithNino (no CARF reference)" in {
         stubSessionSave()
 
-        when(mockEmailService.sendRegistrationSuccessEmails(any(), any(), any())(any[HeaderCarrier]))
-          .thenReturn(Future.successful(()))
-
         val userAnswers =
           emptyUserAnswers
             .copy(journeyType = Some(IndWithNino), subscriptionId = Some(subscriptionId))
             .withPage(WhatIsYourNameIndividualPage, Name("John", "Smith"))
             .withPage(IndividualEmailPage, "individual@test.com")
+
+        val expectedContacts = List(ContactEmailInfo("John Smith", "individual@test.com"))
+
+        when(mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
 
@@ -437,7 +465,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           status(result) mustEqual OK
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -448,14 +476,17 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
-        when(mockEmailService.sendRegistrationSuccessEmails(any(), any(), any())(any[HeaderCarrier]))
-          .thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
             .copy(journeyType = Some(IndWithUtr), subscriptionId = Some(subscriptionId))
             .withPage(WhatIsYourNamePage, Name("John", "Smith"))
             .withPage(IndividualEmailPage, "soletrader@test.com")
+
+        val expectedContacts = List(ContactEmailInfo("John Smith", "soletrader@test.com"))
+
+        when(mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(any[HeaderCarrier]))
+          .thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
 
@@ -465,7 +496,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           status(result) mustEqual OK
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -476,18 +507,20 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(false)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
             .copy(journeyType = Some(IndWithoutId), subscriptionId = Some(subscriptionId))
             .withPage(IndWithoutNinoNamePage, Name("John", "Smith"))
             .withPage(IndividualEmailPage, "indwithout@test.com")
+
+        val expectedContacts = List(ContactEmailInfo("John Smith", "indwithout@test.com"))
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -503,7 +536,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -514,12 +547,6 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
         stubSessionSave()
 
         when(mockAppConfig.passcodeCheckEnabled).thenReturn(true)
-        when(
-          mockEmailService
-            .sendRegistrationSuccessEmails(any[List[ContactEmailInfo]], any[Option[String]], any[Boolean])(
-              any[HeaderCarrier]
-            )
-        ).thenReturn(Future.successful(()))
 
         val userAnswers =
           emptyUserAnswers
@@ -527,6 +554,14 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(IndWithoutNinoNamePage, Name("John", "Smith"))
             .withPage(IndividualEmailPage, "indwithout@test.com")
             .withPage(PasscodePage, passcode)
+
+        val expectedContacts = List(ContactEmailInfo("John Smith", "indwithout@test.com"))
+
+        when(
+          mockEmailService.sendRegistrationSuccessEmails(eqTo(expectedContacts), eqTo(None), eqTo(false))(
+            any[HeaderCarrier]
+          )
+        ).thenReturn(Future.successful(()))
 
         val application = buildApplication(Some(userAnswers))
         val view        = application.injector.instanceOf[RegistrationConfirmationView]
@@ -542,7 +577,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
           )(request, messages(application)).toString
 
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(None),
             eqTo(false)
           )(any[HeaderCarrier])
@@ -636,13 +671,15 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
             .withPage(FirstContactNamePage, "John Doe")
             .withPage(FirstContactEmailPage, "org@test.com")
 
+        val expectedContacts = List(ContactEmailInfo("John Doe", "org@test.com"))
+
         stubSessionSave()
 
         when(
           mockEmailService.sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
-            any[Option[String]],
-            any[Boolean]
+            eqTo(expectedContacts),
+            eqTo(Some(subscriptionId.value)),
+            eqTo(false)
           )(any[HeaderCarrier])
         ).thenReturn(Future.successful(()))
 
@@ -653,7 +690,7 @@ class RegistrationConfirmationControllerSpec extends SpecBase {
 
           status(result) mustEqual OK
           verify(mockEmailService).sendRegistrationSuccessEmails(
-            any[List[ContactEmailInfo]],
+            eqTo(expectedContacts),
             eqTo(Some(subscriptionId.value)),
             eqTo(false)
           )(any[HeaderCarrier])

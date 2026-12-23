@@ -22,7 +22,7 @@ import forms.organisation.OrganisationRegistrationTypeFormProvider
 import models.OrganisationRegistrationType.{OrganisationLLP, OrganisationPartnership, OrganisationSoleTrader, OrganisationTrust}
 import models.{NormalMode, OrganisationRegistrationType, RegistrationType, SafeId, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
-import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{reset, times, verify, when}
 import pages.RegistrationTypePage
 import play.api.inject.bind
@@ -111,11 +111,11 @@ class OrganisationRegistrationTypeControllerSpec extends SpecBase {
     "must redirect to the next page when valid data is submitted" - {
       "when the answer has not changed" - {
         "when match flag is true and safeId has been set" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.Partnership)
+
+          when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Organisation)
@@ -136,9 +136,9 @@ class OrganisationRegistrationTypeControllerSpec extends SpecBase {
         }
 
         "when match flag is false and safeId has not been set" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.LLP)
+
+          when(mockSessionRepository.set(eqTo(userAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Organisation)
@@ -161,7 +161,9 @@ class OrganisationRegistrationTypeControllerSpec extends SpecBase {
 
       "when the answer has changed" - {
         "when RegistrationTypePage was not previously populated" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
+          val expectedUserAnswers = emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.SoleTrader)
+
+          when(mockSessionRepository.set(eqTo(expectedUserAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(emptyUserAnswers), affinityGroup = Organisation)
@@ -178,20 +180,18 @@ class OrganisationRegistrationTypeControllerSpec extends SpecBase {
             status(result)                 mustEqual SEE_OTHER
             redirectLocation(result).value mustEqual onwardRoute.url
 
-            verify(mockSessionRepository, times(1)).set(
-              eqTo(emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.SoleTrader))
-            )
+            verify(mockSessionRepository, times(1)).set(eqTo(expectedUserAnswers))
           }
         }
 
         "when RegistrationTypePage was previously populated, clears match flag and safeId" in {
-          when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
           val userAnswers = emptyUserAnswers
             .copy(hasValidMatch = true, safeId = Some(SafeId(testSafeId)))
             .withPage(RegistrationTypePage, RegistrationType.LimitedCompany)
 
           val expectedSetUserAnswers = emptyUserAnswers.withPage(RegistrationTypePage, RegistrationType.Trust)
+
+          when(mockSessionRepository.set(eqTo(expectedSetUserAnswers))) thenReturn Future.successful(true)
 
           val application =
             applicationBuilder(userAnswers = Some(userAnswers), affinityGroup = Organisation)

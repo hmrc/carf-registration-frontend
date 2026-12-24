@@ -213,8 +213,8 @@ class HaveUTRPageSpec extends SpecBase {
         findAddress,
         addressNonUk,
         addressUk,
-        utr,
-        itybpd,
+        _,
+        _,
         addressesAndUPRNs,
         longField
       ) <-
@@ -243,21 +243,7 @@ class HaveUTRPageSpec extends SpecBase {
 
   def createUserAnswersForWithUtrCleanup: Gen[UserAnswers] =
     for {
-      (
-        stringField,
-        booleanField,
-        dob,
-        businessAddress,
-        name,
-        findAddress,
-        addressNonUk,
-        addressUk,
-        utr,
-        itybpd,
-        addressesAndUPRNs,
-        longField
-      ) <-
-        testParamGenerator.suchThat(_ != null)
+      (stringField, _, _, _, name, _, _, _, utr, itybpd, _, _) <- testParamGenerator.suchThat(_ != null)
     } yield emptyUserAnswers
       .withPage(UniqueTaxpayerReferenceInUserAnswers, utr)
       .withPage(WhatIsYourNamePage, name)

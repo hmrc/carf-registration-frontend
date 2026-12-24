@@ -23,7 +23,6 @@ import models.*
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.{verify, when}
-import pages.*
 import pages.individualWithoutId.WhereDoYouLivePage
 import play.api.inject.bind
 import play.api.mvc.Call

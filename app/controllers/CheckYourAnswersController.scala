@@ -30,11 +30,12 @@ import play.api.Logging
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
-import services.{AuditService, EnrolmentService, RegistrationService, SubscriptionService}
+import services.*
 import types.ResultT
+import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import utils.CheckYourAnswersHelper
+import utils.{CheckYourAnswersHelper, UserAnswersHelper}
 import viewmodels.Section
 import views.html.CheckYourAnswersView
 
@@ -54,10 +55,12 @@ class CheckYourAnswersController @Inject() (
     auditService: AuditService,
     enrolmentService: EnrolmentService,
     view: CheckYourAnswersView,
+    emailService: EmailService,
     sessionRepository: SessionRepository
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport
+    with UserAnswersHelper
     with Logging {
 
   def onPageLoad(): Action[AnyContent] = (identify() andThen getData() andThen submissionLock andThen requireData) {
@@ -166,14 +169,8 @@ class CheckYourAnswersController @Inject() (
     for {
       userAnswersWithSafeId <- registrationService.registerForWithoutIdJourneys(request.userAnswers)
       subscriptionId        <- subscriptionService.subscribe(userAnswersWithSafeId)
-      journeyTypeMaybe       = request.userAnswers.journeyType
       _                     <- enrolmentCall(answers, subscriptionId)
-      _                     <-
-        journeyTypeMaybe.fold(ResultT.fromValue(())) { journeyType =>
-          auditService.auditRegistration(userAnswersWithSafeId, journeyType, request.affinityGroup).recover { case _ =>
-            ResultT.fromValue(())
-          }
-        }
+      _                      = auditAndEmail(userAnswersWithSafeId, request.userAnswers.journeyType, request.affinityGroup, subscriptionId)
       result                <- ResultT.fromFuture {
                                  val updatedUserAnswers = userAnswersWithSafeId.copy(subscriptionId = Some(subscriptionId))
                                  sessionRepository.set(updatedUserAnswers).map { _ =>
@@ -193,4 +190,29 @@ class CheckYourAnswersController @Inject() (
       isAbroad      <- helper.getUserIsAbroad(userAnswers)
       result        <- enrolmentService.enrol(subscriptionId, postcodeMaybe, isAbroad)
     } yield result
+
+  private def auditAndEmail(
+      userAnswers: UserAnswers,
+      maybeJourneyType: Option[JourneyType],
+      affinityGroup: AffinityGroup,
+      subscriptionId: SubscriptionId
+  )(implicit hc: HeaderCarrier): Unit =
+    val maybeContactInfo    = getEmailContacts(maybeJourneyType, userAnswers)
+    val maybeSubscriptionId = maybeJourneyType match {
+      case Some(OrgWithUtr) | Some(OrgWithoutId) => Some(subscriptionId.value)
+      case _                                     => None
+    }
+    fireAndForget("Audit", maybeJourneyType, "Journey type")(journeyType =>
+      auditService.auditRegistration(userAnswers, journeyType, affinityGroup)
+    )
+    fireAndForget("Confirmation emails", maybeContactInfo, "Contact info")(contacts =>
+      emailService.sendEmails(contacts, maybeSubscriptionId)
+    )
+
+  private def fireAndForget[A](name: String, param: Option[A], paramName: String)(call: A => ResultT[Unit]): Unit =
+    param match {
+      case Some(a) => Future.delegate(call(a).value).failed.foreach(e => logger.error(s"$name failed", e))
+      case None    => logger.warn(s"Skipping $name: $paramName is missing")
+    }
+
 }

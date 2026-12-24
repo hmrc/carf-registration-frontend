@@ -42,10 +42,9 @@ import scala.concurrent.Future
 
 class RegisterDateOfBirthControllerSpec extends SpecBase with MockitoSugar {
 
-  private implicit val messages: Messages = stubMessages()
-  private val formProvider                = new RegisterDateOfBirthFormProvider()
-  private def form                        = formProvider()
-  def onwardRoute                         = Call("GET", "/foo")
+  private val formProvider = new RegisterDateOfBirthFormProvider()
+  private def form         = formProvider()
+  def onwardRoute          = Call("GET", "/foo")
 
   private val validBirthDate: LocalDate = LocalDate.of(2000, 1, 1)
   private val validNino                 = "JX123456D"

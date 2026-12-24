@@ -19,7 +19,6 @@ package forms.individual
 import forms.mappings.Mappings
 import models.DateHelper.today
 import play.api.data.Form
-import play.api.i18n.Messages
 
 import java.time.LocalDate
 import javax.inject.Inject

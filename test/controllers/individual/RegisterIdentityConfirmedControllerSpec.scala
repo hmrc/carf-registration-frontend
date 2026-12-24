@@ -28,9 +28,9 @@ class RegisterIdentityConfirmedControllerSpec extends SpecBase {
 
   def onwardRoute: Call                                 = Call("GET", "/foo")
   lazy val registerIdentityConfirmedRoute: String       =
-    controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad(NormalMode).url
+    controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad().url
   lazy val changeRegisterIdentityConfirmedRoute: String =
-    controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad(ChangeMode).url
+    controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad().url
 
   "RegisterIdentityConfirmed Controller" - {
     "Normal mode" - {

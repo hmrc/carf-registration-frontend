@@ -16,7 +16,6 @@
 
 package connectors
 
-import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import itutil.ApplicationWithWiremock
 import models.SubscriptionId
@@ -24,11 +23,8 @@ import models.error.ApiError.{AlreadyRegisteredError, InternalServerError, JsonV
 import models.requests.{SubscriptionContactDetails, SubscriptionIndividualContact, SubscriptionOrganisationContact, SubscriptionRequest}
 import models.responses.*
 import org.scalactic.Prettifier.default
-import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
-import org.scalatest.matchers.should.Matchers
 import play.api.http.Status.*
 import play.api.libs.json.Json
-import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
@@ -429,7 +425,7 @@ class SubscriptionConnectorISpec extends ApplicationWithWiremock {
       result shouldBe Left(JsonValidationError)
     }
 
-    "mustreturn JsonValidationError when response JSON structure is incorrect" in {
+    "must return JsonValidationError when response JSON structure is incorrect" in {
       stubFor(
         get(urlPathMatching(baseUrlPattern))
           .willReturn(

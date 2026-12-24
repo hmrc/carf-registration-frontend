@@ -19,19 +19,21 @@ package controllers
 import base.SpecBase
 import models.JourneyType.{IndWithNino, IndWithUtr, IndWithoutId, OrgWithUtr, OrgWithoutId}
 import models.error.ApiError.{AlreadyRegisteredError, InternalServerError}
-import models.error.{ApiError, DataError}
-import models.{ChangeMode, IsThisYourBusinessPageDetails, JourneyType, SafeId, SubscriptionId, UserAnswers}
+import models.error.DataError
+import models.{ChangeMode, IsThisYourBusinessPageDetails, Name, SafeId, SubscriptionId, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.{any, argThat, eq as eqTo}
 import org.mockito.Mockito.{times, verify, when}
 import pages.IsThisYourBusinessPage
+import pages.individual.{IndividualEmailPage, WhatIsYourNameIndividualPage}
+import pages.organisation.{FirstContactEmailPage, FirstContactNamePage, OrganisationHaveSecondContactPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.mvc.{Call, Result}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.{AuditService, EnrolmentService, RegistrationService, SubscriptionService}
+import services.*
 import types.ResultT
 import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.govukfrontend.views.Aliases.Text
@@ -46,12 +48,13 @@ import scala.concurrent.Future
 
 class CheckYourAnswersControllerSpec extends SpecBase {
 
-  def stWithUtrUserAnswers(hasValidMatch: Boolean = true): UserAnswers   =
+  def stWithUtrUserAnswers(hasValidMatch: Boolean = true): UserAnswers =
     emptyUserAnswers.copy(
       journeyType = Some(IndWithUtr),
       safeId = Some(SafeId("CARF1334")),
       hasValidMatch = hasValidMatch
     )
+
   def stWithoutIdUserAnswers(hasValidMatch: Boolean = true): UserAnswers =
     emptyUserAnswers.copy(
       journeyType = Some(IndWithoutId),
@@ -62,20 +65,30 @@ class CheckYourAnswersControllerSpec extends SpecBase {
   def orgWithUtrUserAnswers(hasValidMatch: Boolean = true): UserAnswers =
     emptyUserAnswers
       .copy(journeyType = Some(OrgWithUtr), safeId = Some(SafeId("CARF1334")), hasValidMatch = hasValidMatch)
-      .set(IsThisYourBusinessPage, testIsThisYourBusinessPageDetails)
-      .success
-      .value
+      .withPage(IsThisYourBusinessPage, testIsThisYourBusinessPageDetails)
+      .withPage(FirstContactNamePage, testName)
+      .withPage(FirstContactEmailPage, testEmail)
+      .withPage(OrganisationHaveSecondContactPage, false)
 
-  val orgWithoutIdUserAnswers: UserAnswers                               =
-    emptyUserAnswers.copy(journeyType = Some(OrgWithoutId), safeId = Some(SafeId("CARF1334")))
+  val orgWithoutIdUserAnswers: UserAnswers =
+    emptyUserAnswers
+      .copy(journeyType = Some(OrgWithoutId), safeId = Some(SafeId("CARF1334")))
+      .withPage(FirstContactNamePage, testName)
+      .withPage(FirstContactEmailPage, testEmail)
+      .withPage(OrganisationHaveSecondContactPage, false)
+
   def indWithNinoUserAnswers(hasValidMatch: Boolean = true): UserAnswers =
-    emptyUserAnswers.copy(
-      journeyType = Some(IndWithNino),
-      safeId = Some(SafeId("CARF1334")),
-      hasValidMatch = hasValidMatch
-    )
-  lazy val cyaRoute: String                                              = routes.CheckYourAnswersController.onPageLoad().url
-  def onwardRoute                                                        = Call("GET", "/foo")
+    emptyUserAnswers
+      .copy(
+        journeyType = Some(IndWithNino),
+        safeId = Some(SafeId("CARF1334")),
+        hasValidMatch = hasValidMatch
+      )
+      .withPage(WhatIsYourNameIndividualPage, Name(testName, testName))
+      .withPage(IndividualEmailPage, testEmail)
+
+  lazy val cyaRoute: String = routes.CheckYourAnswersController.onPageLoad().url
+  def onwardRoute           = Call("GET", "/foo")
 
   val testRow: SummaryListRow =
     SummaryListRowViewModel(
@@ -128,9 +141,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithUtrUserAnswers(false)))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.InformationMissingController.onPageLoad().url
@@ -150,9 +162,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -171,9 +182,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -192,9 +202,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .thenReturn(Some(testSection))
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithUtrUserAnswers()))(any())).thenReturn(None)
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -238,9 +247,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers(false)))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.InformationMissingController.onPageLoad().url
@@ -284,9 +292,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -305,9 +312,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(indWithNinoUserAnswers()))(any())).thenReturn(None)
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -346,9 +352,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(stWithUtrUserAnswers(false)))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.InformationMissingController.onPageLoad().url
@@ -364,9 +369,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.getBusinessDetailsSectionMaybe(eqTo(stWithUtrUserAnswers()))(any())).thenReturn(None)
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(stWithUtrUserAnswers()))(any())).thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -382,9 +386,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(stWithUtrUserAnswers()))(any())).thenReturn(None)
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -422,9 +425,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(stWithoutIdUserAnswers()))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -440,9 +442,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .thenReturn(Some(testSection))
           when(mockCYAHelper.indContactDetailsMaybe(eqTo(stWithoutIdUserAnswers()))(any())).thenReturn(None)
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -484,9 +485,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithoutIdUserAnswers))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -505,9 +505,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithoutIdUserAnswers))(any()))
             .thenReturn(Some(testSection))
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -526,9 +525,8 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .thenReturn(Some(testSection))
           when(mockCYAHelper.getSecondContactDetailsSectionMaybe(eqTo(orgWithoutIdUserAnswers))(any())).thenReturn(None)
 
-          val request                    = FakeRequest(GET, cyaRoute)
-          val view: CheckYourAnswersView = application.injector.instanceOf[CheckYourAnswersView]
-          val result: Future[Result]     = route(application, request).value
+          val request                = FakeRequest(GET, cyaRoute)
+          val result: Future[Result] = route(application, request).value
 
           status(result)               mustEqual SEE_OTHER
           redirectLocation(result).get mustEqual routes.InformationMissingController.onPageLoad().url
@@ -554,7 +552,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
     "onSubmit" - {
       "when the service call is successful" - {
-        "must redirect to the confirmation page for org with answers" in new Setup(
+        "must email, audit and redirect to the confirmation page for org with answers" in new Setup(
           AffinityGroup.Organisation,
           orgWithUtrUserAnswers()
         ) {
@@ -570,15 +568,14 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .thenReturn(ResultT.fromValue(testBusinessDetails.address.postalCode))
           when(mockCYAHelper.getUserIsAbroad(eqTo(orgWithUtrUserAnswers())))
             .thenReturn(ResultT.fromValue(false))
-
+          when(mockEmailService.sendEmails(any(), any())(any())).thenReturn(ResultT.fromValue(()))
           when(
             mockEnrolmentService.enrol(
               ArgumentMatchers.eq(subscriptionId),
               ArgumentMatchers.eq(testBusinessDetails.address.postalCode),
               ArgumentMatchers.eq(false)
             )(any(), any())
-          )
-            .thenReturn(ResultT.fromValue(()))
+          ).thenReturn(ResultT.fromValue(()))
 
           when(
             mockAuditService.auditRegistration(
@@ -596,14 +593,17 @@ class CheckYourAnswersControllerSpec extends SpecBase {
             .onPageLoad()
             .url
 
-          verify(mockCYAHelper).getUserPostcode(
-            ArgumentMatchers.eq(orgWithUtrUserAnswers())
-          )
+          verify(mockCYAHelper).getUserPostcode(ArgumentMatchers.eq(orgWithUtrUserAnswers()))
+          verify(mockEmailService, times(1)).sendEmails(any(), any())(any())
+          verify(mockAuditService, times(1)).auditRegistration(any(), any(), any())(any())
         }
       }
 
       "when the service call is NOT successful" - {
-        "must redirect to the journey recovery page" in new Setup(AffinityGroup.Organisation, orgWithUtrUserAnswers()) {
+        "must redirect to the journey recovery page and not send emails or audits" in new Setup(
+          AffinityGroup.Organisation,
+          orgWithUtrUserAnswers()
+        ) {
           when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
 
@@ -615,9 +615,12 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+
+          verify(mockEmailService, times(0)).sendEmails(any(), any())(any())
+          verify(mockAuditService, times(0)).auditRegistration(any(), any(), any())(any())
         }
 
-        "must redirect to the individual already registered page when user is already registered" in new Setup(
+        "must redirect to the individual already registered page and not send emails or audits when user is already registered" in new Setup(
           AffinityGroup.Individual,
           indWithNinoUserAnswers()
         ) {
@@ -631,6 +634,9 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual onwardRoute.url
+
+          verify(mockEmailService, times(0)).sendEmails(any(), any())(any())
+          verify(mockAuditService, times(0)).auditRegistration(any(), any(), any())(any())
         }
 
         "must redirect to journey recovery page when registerForWithoutIdJourneys returns left" in new Setup(
@@ -646,28 +652,22 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-
         }
 
         "must redirect to journey recovery page when getUserPostcode returns a data error" in new Setup(
           AffinityGroup.Organisation,
           orgWithUtrUserAnswers()
         ) {
-
           val subscriptionId = SubscriptionId("XCARF1234567890")
 
           when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
             .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
-
           when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
             .thenReturn(Future.successful(true))
-
           when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
             .thenReturn(ResultT.fromValue(subscriptionId))
-
           when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers())))
             .thenReturn(ResultT.fromError(DataError))
-
           when(
             mockEnrolmentService.enrol(
               ArgumentMatchers.eq(subscriptionId),
@@ -683,9 +683,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           status(result)                 mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
 
-          verify(mockCYAHelper).getUserPostcode(
-            ArgumentMatchers.eq(orgWithUtrUserAnswers())
-          )
+          verify(mockCYAHelper).getUserPostcode(ArgumentMatchers.eq(orgWithUtrUserAnswers()))
         }
       }
 
@@ -738,33 +736,27 @@ class CheckYourAnswersControllerSpec extends SpecBase {
 
         when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
           .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
-
         when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
           .thenReturn(Future.successful(true))
-
         when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
           .thenReturn(ResultT.fromValue(subscriptionId))
-
         when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers())))
           .thenReturn(ResultT.fromValue(testBusinessDetails.address.postalCode))
-
         when(mockCYAHelper.getUserIsAbroad(eqTo(orgWithUtrUserAnswers())))
           .thenReturn(ResultT.fromValue(false))
-
+        when(mockEmailService.sendEmails(any(), any())(any())).thenReturn(ResultT.fromValue(()))
         when(
           mockEnrolmentService.enrol(
             ArgumentMatchers.eq(subscriptionId),
             ArgumentMatchers.eq(testBusinessDetails.address.postalCode),
             ArgumentMatchers.eq(false)
           )(any(), any())
-        )
-          .thenReturn(ResultT.fromValue(()))
+        ).thenReturn(ResultT.fromValue(()))
 
         when(
           mockAuditService
             .auditRegistration(eqTo(orgWithUtrUserAnswers()), eqTo(OrgWithUtr), eqTo(AffinityGroup.Organisation))(any())
-        )
-          .thenReturn(ResultT.fromError(InternalServerError))
+        ).thenReturn(ResultT.fromError(InternalServerError))
 
         val request                = FakeRequest(POST, cyaRoute)
         val result: Future[Result] = route(application, request).value
@@ -774,9 +766,52 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           .onPageLoad()
           .url
 
-        verify(mockCYAHelper).getUserPostcode(
-          ArgumentMatchers.eq(orgWithUtrUserAnswers())
-        )
+        verify(mockCYAHelper).getUserPostcode(ArgumentMatchers.eq(orgWithUtrUserAnswers()))
+        verify(mockEmailService, times(1)).sendEmails(any(), any())(any())
+        verify(mockAuditService, times(1)).auditRegistration(any(), any(), any())(any())
+      }
+
+      "when the email service call returns an error the request should still be successful" in new Setup(
+        AffinityGroup.Organisation,
+        orgWithUtrUserAnswers()
+      ) {
+        val subscriptionId = SubscriptionId("XCARF1234567890")
+
+        when(mockRegistrationService.registerForWithoutIdJourneys(eqTo(orgWithUtrUserAnswers()))(any()))
+          .thenReturn(ResultT.fromValue(orgWithUtrUserAnswers()))
+        when(mockSessionRepository.set(argThat(ua => ua.subscriptionId.contains(subscriptionId))))
+          .thenReturn(Future.successful(true))
+        when(mockSubscriptionService.subscribe(eqTo(orgWithUtrUserAnswers()))(any(), any()))
+          .thenReturn(ResultT.fromValue(subscriptionId))
+        when(mockCYAHelper.getUserPostcode(eqTo(orgWithUtrUserAnswers())))
+          .thenReturn(ResultT.fromValue(testBusinessDetails.address.postalCode))
+        when(mockCYAHelper.getUserIsAbroad(eqTo(orgWithUtrUserAnswers())))
+          .thenReturn(ResultT.fromValue(false))
+        when(mockEmailService.sendEmails(any(), any())(any())).thenReturn(ResultT.fromError(InternalServerError))
+        when(
+          mockEnrolmentService.enrol(
+            ArgumentMatchers.eq(subscriptionId),
+            ArgumentMatchers.eq(testBusinessDetails.address.postalCode),
+            ArgumentMatchers.eq(false)
+          )(any(), any())
+        ).thenReturn(ResultT.fromValue(()))
+
+        when(
+          mockAuditService
+            .auditRegistration(eqTo(orgWithUtrUserAnswers()), eqTo(OrgWithUtr), eqTo(AffinityGroup.Organisation))(any())
+        ).thenReturn(ResultT.fromValue(()))
+
+        val request                = FakeRequest(POST, cyaRoute)
+        val result: Future[Result] = route(application, request).value
+
+        status(result)                 mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.RegistrationConfirmationController
+          .onPageLoad()
+          .url
+
+        verify(mockCYAHelper).getUserPostcode(ArgumentMatchers.eq(orgWithUtrUserAnswers()))
+        verify(mockEmailService, times(1)).sendEmails(any(), any())(any())
+        verify(mockAuditService, times(1)).auditRegistration(any(), any(), any())(any())
       }
     }
 
@@ -808,6 +843,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
   class Setup(affinityGroup: AffinityGroup, userAnswers: UserAnswers) {
     final val mockSubscriptionService = mock[SubscriptionService]
     final val mockCYAHelper           = mock[CheckYourAnswersHelper]
+    final val mockEmailService        = mock[EmailService]
     final val mockRegistrationService = mock[RegistrationService]
     final val mockEnrolmentService    = mock[EnrolmentService]
     final val mockAuditService        = mock[AuditService]
@@ -819,6 +855,7 @@ class CheckYourAnswersControllerSpec extends SpecBase {
           bind[SubscriptionService].toInstance(mockSubscriptionService),
           bind[RegistrationService].toInstance(mockRegistrationService),
           bind[AuditService].toInstance(mockAuditService),
+          bind[EmailService].toInstance(mockEmailService),
           bind[CheckYourAnswersHelper].toInstance(mockCYAHelper),
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[Clock].toInstance(clock)

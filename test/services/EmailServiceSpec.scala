@@ -18,8 +18,8 @@ package services
 
 import base.SpecBase
 import connectors.{EmailConnector, EmailNotSent, EmailSent}
-import org.mockito.Mockito.{never, reset, times, verify, when}
-import org.mockito.ArgumentMatchers.{any, eq => meq}
+import org.mockito.ArgumentMatchers.{any, eq as meq}
+import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -59,8 +59,7 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
           )(any[HeaderCarrier](), any[ExecutionContext]())
         ).thenReturn(Future.successful(EmailSent))
 
-        val result =
-          service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+        val result = service.sendEmails(contacts, Some(subscriptionId)).value
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -87,8 +86,7 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
           )(any[HeaderCarrier](), any[ExecutionContext]())
         ).thenReturn(Future.successful(EmailSent))
 
-        val result =
-          service.sendEmails(contacts, None, haveEmailsSentAlready = false)
+        val result = service.sendEmails(contacts, None).value
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -128,8 +126,7 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
           )
         ).thenReturn(Future.successful(EmailSent))
 
-        val result =
-          service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+        val result = service.sendEmails(contacts, Some(subscriptionId)).value
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -168,8 +165,7 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
           )
         ).thenReturn(Future.successful(EmailSent))
 
-        val result =
-          service.sendEmails(contacts, None, haveEmailsSentAlready = false)
+        val result = service.sendEmails(contacts, None).value
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(
@@ -187,22 +183,7 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
       }
 
       "must handle empty contact list without sending emails" in {
-        val result = service.sendEmails(Nil, Some("sub123"), haveEmailsSentAlready = false)
-
-        whenReady(result) { _ =>
-          verify(mockEmailConnector, never()).sendEmail(
-            any[String](),
-            any[String](),
-            any[Map[String, String]]()
-          )(any[HeaderCarrier](), any[ExecutionContext]())
-        }
-      }
-
-      "must skip sending emails if haveEmailsSentAlready is true" in {
-        val contact  = ContactEmailInfo("John Doe", "john@example.com")
-        val contacts = List(contact)
-
-        val result = service.sendEmails(contacts, Some("sub123"), haveEmailsSentAlready = true)
+        val result = service.sendEmails(Nil, Some("sub123")).value
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, never()).sendEmail(
@@ -242,8 +223,7 @@ class EmailServiceSpec extends SpecBase with MockitoSugar {
           )
         ).thenReturn(Future.successful(EmailNotSent))
 
-        val result =
-          service.sendEmails(contacts, Some(subscriptionId), haveEmailsSentAlready = false)
+        val result = service.sendEmails(contacts, Some(subscriptionId)).value
 
         whenReady(result) { _ =>
           verify(mockEmailConnector, times(1)).sendEmail(

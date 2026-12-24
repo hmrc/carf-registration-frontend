@@ -85,7 +85,7 @@ trait ApplicationWithWiremock
     wireMock.start()
     super.beforeAll()
 
-  override def beforeEach() = {
+  override def beforeEach(): Unit = {
     await(sessionRepository.collection.deleteMany(BsonDocument()).toFuture())
     resetAllScenarios()
     reset()

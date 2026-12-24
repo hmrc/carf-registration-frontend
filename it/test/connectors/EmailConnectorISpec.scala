@@ -18,17 +18,11 @@ package connectors
 
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import itutil.ApplicationWithWiremock
-import models.SendEmailRequest
-import org.scalatest.matchers.should.Matchers
-import org.scalatest.wordspec.AnyWordSpec
-import play.api.Application
 import play.api.http.Status.{ACCEPTED, INTERNAL_SERVER_ERROR, NOT_FOUND}
 import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.libs.json.Json
 import play.api.mvc.Request
 import play.api.test.FakeRequest
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
-import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.ExecutionContext
 
@@ -39,29 +33,15 @@ class EmailConnectorISpec extends ApplicationWithWiremock {
 
   lazy val connector: EmailConnector = app.injector.instanceOf[EmailConnector]
 
+  def stubEmailRequest(status: Int): Unit =
+    stubFor(
+      post(urlPathEqualTo("/hmrc/email"))
+        .withRequestBody(equalToJson(emailRequestJson.toString))
+        .willReturn(aResponse().withStatus(status))
+    )
+    
   "EmailConnector" - {
     "calling .sendEmail()" - {
-
-      val testRecipient  = "testRecipient@example.com"
-      val testTemplateId = "test-template"
-      val templateParams = Map("carfId" -> "AB123456")
-
-      val emailRequest = SendEmailRequest(
-        to = List(testRecipient),
-        templateId = testTemplateId,
-        parameters = templateParams,
-        force = true
-      )
-
-      val emailRequestJson = Json.toJson(emailRequest)
-
-      def stubEmailRequest(status: Int): Unit =
-        stubFor(
-          post(urlPathEqualTo("/hmrc/email"))
-            .withRequestBody(equalToJson(emailRequestJson.toString))
-            .willReturn(aResponse().withStatus(status))
-        )
-
       "must return EmailSent when backend returns 202 ACCEPTED" in {
         stubEmailRequest(ACCEPTED)
         val result = await(connector.sendEmail(testRecipient, testTemplateId, templateParams))

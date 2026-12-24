@@ -38,7 +38,7 @@ class RegisterIdentityConfirmedController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad(mode: Mode): Action[AnyContent] =
+  def onPageLoad(): Action[AnyContent] =
     (identify() andThen getData() andThen submissionLock andThen requireData) { implicit request =>
       val continueUrl =
         if (request.userAnswers.hasCompleteIndividualContactDetails)

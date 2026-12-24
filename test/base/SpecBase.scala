@@ -29,7 +29,6 @@ import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.{BeforeAndAfterEach, EitherValues, OptionValues, TryValues}
 import org.scalatestplus.mockito.MockitoSugar
-import org.scalatestplus.mockito.MockitoSugar.mock
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Application
 import play.api.i18n.{Messages, MessagesApi}
@@ -108,10 +107,7 @@ trait SpecBase
 
   implicit class UserAnswersExtension(userAnswers: UserAnswers) {
 
-    def withPage[T](page: Settable[T] & Gettable[T], value: T)(implicit
-        writes: Writes[T],
-        rds: Reads[T]
-    ): UserAnswers = {
+    def withPage[T](page: Settable[T] & Gettable[T], value: T)(implicit writes: Writes[T]): UserAnswers = {
       val updatedData = userAnswers.data.setObject(page.path, Json.toJson(value)) match {
         case JsSuccess(jsValue, _) =>
           Success(jsValue)
@@ -121,7 +117,7 @@ trait SpecBase
       userAnswers.copy(data = updatedData.success.value)
     }
 
-    def withoutPage[T](page: Settable[T])(implicit writes: Writes[T]): UserAnswers =
+    def withoutPage[T](page: Settable[T]): UserAnswers =
       userAnswers.remove(page).success.value
 
   }

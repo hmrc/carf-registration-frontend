@@ -794,7 +794,7 @@ class NormalRoutesNavigatorSpec extends SpecBase {
           RegisterDateOfBirthPage,
           NormalMode,
           userAnswers
-        ) mustBe controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad(NormalMode)
+        ) mustBe controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad()
       }
 
       "must navigate to Journey Recovery when no answer is provided" in {

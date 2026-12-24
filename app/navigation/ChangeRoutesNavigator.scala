@@ -106,12 +106,9 @@ trait ChangeRoutesNavigator extends UserAnswersHelper {
 
     case NiNumberPage => _ => controllers.individual.routes.WhatIsYourNameIndividualController.onPageLoad(ChangeMode)
 
-    case WhatIsYourNameIndividualPage =>
+    case WhatIsYourNameIndividualPage                =>
       _ => controllers.individual.routes.RegisterDateOfBirthController.onPageLoad(ChangeMode)
-
-    case RegisterDateOfBirthPage =>
-      _ => controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad(ChangeMode)
-
+    case RegisterDateOfBirthPage                     => _ => controllers.individual.routes.RegisterIdentityConfirmedController.onPageLoad()
     case IndWithoutNinoNamePage                      => _ => CheckYourAnswersController.onPageLoad()
     case IndWithoutIdDateOfBirthPage                 => _ => CheckYourAnswersController.onPageLoad()
     case WhereDoYouLivePage                          => userAnswers => navigateFromWhereDoYouLivePage(userAnswers)
